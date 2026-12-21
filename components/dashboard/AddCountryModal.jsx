@@ -1,0 +1,211 @@
+"use client";
+
+import { useState } from "react";
+import { Modal } from "@/components/ui/Modal";
+
+function buildInitialForm(initialData) {
+  if (!initialData) {
+    return {
+      name: "",
+      countryId: "",
+      region: "",
+      currency: "",
+      languages: "English",
+      summary: "",
+    };
+  }
+  return {
+    name: initialData.name || "",
+    countryId: initialData.countryId || "",
+    region: initialData.region || "",
+    currency: initialData.currency || "",
+    languages: initialData.languages || "English",
+    summary: initialData.summary || "",
+  };
+}
+
+export function AddCountryModal({
+  open,
+  onClose,
+  onSubmit,
+  initialData = null,
+}) {
+  const isEdit = Boolean(initialData);
+  const [form, setForm] = useState(() => buildInitialForm(initialData));
+  const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const updateField = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const handleClose = () => {
+    if (submitting) return;
+    setFormError("");
+    onClose();
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFormError("");
+
+    const name = form.name.trim();
+    if (!name) {
+      setFormError("Country name is required.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        name,
+        ...(isEdit
+          ? {}
+          : { countryId: form.countryId.trim().toUpperCase() || undefined }),
+        region: form.region.trim() || undefined,
+        currency: form.currency.trim() || undefined,
+        languages: form.languages.trim() || undefined,
+        summary: form.summary.trim() || undefined,
+      });
+      if (!isEdit) {
+        setForm(buildInitialForm(null));
+      }
+      onClose();
+    } catch (err) {
+      setFormError(err?.message || "Failed to save country.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={handleClose}
+      title={isEdit ? `Edit Country · ${initialData.countryId}` : "Add Country"}
+      subtitle={
+        isEdit
+          ? "Update country details."
+          : "A unique Country ID and code will be generated automatically."
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4 font-sans">
+        {formError && (
+          <div className="p-3 rounded-xl bg-[#FCECEC] dark:bg-[#3A161A] border border-[#C73A32]/40 text-xs font-medium text-[#B42318] dark:text-[#FDA29B]">
+            {formError}
+          </div>
+        )}
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[var(--ab-heading)]">
+            Country Name *
+          </label>
+          <input
+            type="text"
+            required
+            value={form.name}
+            onChange={(e) => updateField("name", e.target.value)}
+            placeholder="e.g. Kenya"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[var(--ab-heading)]">
+              Unique Country ID
+            </label>
+            <input
+              type="text"
+              disabled={isEdit}
+              value={form.countryId}
+              onChange={(e) =>
+                updateField("countryId", e.target.value.toUpperCase())
+              }
+              placeholder="Auto (e.g. CNT-0018)"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm font-mono uppercase text-[var(--ab-heading)] disabled:opacity-60 focus:outline-none focus:border-[#11B2BF]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[var(--ab-heading)]">
+              Region
+            </label>
+            <input
+              type="text"
+              value={form.region}
+              onChange={(e) => updateField("region", e.target.value)}
+              placeholder="e.g. East Africa"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[var(--ab-heading)]">
+              Currency
+            </label>
+            <input
+              type="text"
+              value={form.currency}
+              onChange={(e) => updateField("currency", e.target.value)}
+              placeholder="KES (Kenyan Shilling)"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-[var(--ab-heading)]">
+              Languages
+            </label>
+            <input
+              type="text"
+              value={form.languages}
+              onChange={(e) => updateField("languages", e.target.value)}
+              placeholder="Swahili · English"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[var(--ab-heading)]">
+            Summary
+          </label>
+          <textarea
+            rows={2}
+            value={form.summary}
+            onChange={(e) => updateField("summary", e.target.value)}
+            placeholder="Explore popular sports and follow the action..."
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
+          />
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <button
+            type="button"
+            onClick={handleClose}
+            disabled={submitting}
+            className="px-4 py-2.5 rounded-xl border border-[var(--ab-border)] text-xs font-semibold text-[var(--ab-heading)] cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            disabled={submitting}
+            className="px-5 py-2.5 rounded-xl bg-[#E7A92B] hover:bg-[#f0b742] text-[#071F29] text-xs font-bold cursor-pointer disabled:opacity-50"
+          >
+            {submitting
+              ? isEdit
+                ? "Saving..."
+                : "Adding..."
+              : isEdit
+                ? "Save Changes"
+                : "Add Country"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
