@@ -1,6 +1,6 @@
 import { DM_Sans, Manrope } from "next/font/google";
 import "./globals.css";
-import { CatalogProvider } from "@/hooks/useCatalogContext";
+import { CatalogProvider } from "../hooks/useCatalogContext";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",

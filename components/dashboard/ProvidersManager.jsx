@@ -3,15 +3,15 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Pencil, Plus, Trash2, Upload } from "lucide-react";
-import { PROVIDER_GROUPS } from "@/config/api.config";
-import { useCatalog } from "@/hooks/useCatalogContext";
-import { Badge } from "@/components/ui/Badge";
-import { SearchInput } from "@/components/ui/SearchInput";
-import { FilterPills } from "@/components/ui/FilterPills";
-import { DataTable } from "@/components/ui/DataTable";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { AddProviderModal } from "@/components/dashboard/AddProviderModal";
-import { BulkImportModal } from "@/components/dashboard/BulkImportModal";
+import { PROVIDER_GROUPS } from "../../config/api.config";
+import { useCatalog } from "../../hooks/useCatalogContext";
+import { Badge } from "../ui/Badge";
+import { SearchInput } from "../ui/SearchInput";
+import { FilterPills } from "../ui/FilterPills";
+import { DataTable } from "../ui/DataTable";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { AddProviderModal } from "./AddProviderModal";
+import { BulkImportModal } from "./BulkImportModal";
 
 export function ProvidersManager() {
   const {
@@ -22,6 +22,7 @@ export function ProvidersManager() {
     bulkAddProviders,
     editProvider,
     removeProvider,
+    bulkRemoveProviders,
     pushToast,
   } = useCatalog();
 
@@ -35,6 +36,19 @@ export function ProvidersManager() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [cascadeDelete, setCascadeDelete] = useState(true);
   const [deleting, setDeleting] = useState(false);
+
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [bulkDeleteMode, setBulkDeleteMode] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkCascade, setBulkCascade] = useState(true);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  const toggleBulkDeleteMode = () => {
+    setBulkDeleteMode((prev) => {
+      if (prev) setSelectedIds(new Set());
+      return !prev;
+    });
+  };
 
   const groupOptions = useMemo(() => {
     return [
@@ -61,6 +75,40 @@ export function ProvidersManager() {
       return true;
     });
   }, [providers, countryFilter, group, onlyWithGames, query]);
+
+  const selectedProvidersList = useMemo(
+    () => providers.filter((p) => selectedIds.has(p.providerId)),
+    [providers, selectedIds]
+  );
+
+  const selectedLinkedGamesTotal = useMemo(
+    () =>
+      selectedProvidersList.reduce((sum, p) => sum + (p.gameCount || 0), 0),
+    [selectedProvidersList]
+  );
+
+  const toggleRow = (key) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleAllVisible = (visibleKeys) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      const allSelected =
+        visibleKeys.length > 0 && visibleKeys.every((k) => next.has(k));
+      if (allSelected) {
+        visibleKeys.forEach((k) => next.delete(k));
+      } else {
+        visibleKeys.forEach((k) => next.add(k));
+      }
+      return next;
+    });
+  };
 
   const openAdd = () => {
     setEditingProvider(null);
@@ -92,6 +140,11 @@ export function ProvidersManager() {
         name: deleteTarget.name,
         cascade: cascadeDelete,
       });
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(deleteTarget.providerId);
+        return next;
+      });
       setDeleteTarget(null);
     } catch (err) {
       pushToast({
@@ -101,6 +154,26 @@ export function ProvidersManager() {
       });
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    if (selectedProvidersList.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      const ids = selectedProvidersList.map((p) => p.providerId);
+      await bulkRemoveProviders(ids, { cascade: bulkCascade });
+      setSelectedIds(new Set());
+      setBulkDeleteOpen(false);
+      setBulkDeleteMode(false);
+    } catch (err) {
+      pushToast({
+        title: "Bulk delete failed",
+        description: err?.message || "Could not delete selected providers.",
+        variant: "error",
+      });
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -226,6 +299,18 @@ export function ProvidersManager() {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
+            onClick={toggleBulkDeleteMode}
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border font-sans text-xs font-bold cursor-pointer transition-colors ${
+              bulkDeleteMode
+                ? "border-[#C73A32] bg-[#C73A32]/10 text-[#C73A32]"
+                : "border-[var(--ab-border)] bg-[var(--ab-surface)] hover:border-[#C73A32]/60 text-[var(--ab-heading)]"
+            }`}
+          >
+            <Trash2 className="w-4 h-4 text-[#C73A32]" />{" "}
+            {bulkDeleteMode ? "Exit Bulk Delete" : "Bulk Delete"}
+          </button>
+          <button
+            type="button"
             onClick={() => setBulkOpen(true)}
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--ab-border)] bg-[var(--ab-surface)] hover:border-[#11B2BF] text-[var(--ab-heading)] font-sans text-xs font-bold cursor-pointer transition-colors"
           >
@@ -257,6 +342,45 @@ export function ProvidersManager() {
         </button>
       </div>
 
+      {bulkDeleteMode && (
+        <div className="px-4 py-3 rounded-2xl bg-[#071F29] text-white border border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="font-sans text-xs sm:text-sm">
+            {selectedProvidersList.length > 0 ? (
+              <>
+                <strong className="text-[#E7A92B]">
+                  {selectedProvidersList.length}
+                </strong>{" "}
+                provider(s) selected ({selectedLinkedGamesTotal.toLocaleString()}{" "}
+                linked games)
+              </>
+            ) : (
+              "Tick the providers you want to delete."
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleBulkDeleteMode}
+              className="px-3 py-1.5 rounded-lg border border-white/20 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={selectedProvidersList.length === 0}
+              onClick={() => {
+                setBulkCascade(selectedLinkedGamesTotal > 0);
+                setBulkDeleteOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#C73A32] hover:bg-[#b12f28] text-white text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete Selected (
+              {selectedProvidersList.length})
+            </button>
+          </div>
+        </div>
+      )}
+
       <DataTable
         columns={columns}
         rows={filtered}
@@ -264,6 +388,15 @@ export function ProvidersManager() {
         loading={loading}
         emptyTitle="No providers match your filter"
         emptyDescription="Select another country or add a new provider."
+        selection={
+          bulkDeleteMode
+            ? {
+                selectedKeys: selectedIds,
+                onToggleRow: toggleRow,
+                onToggleAll: toggleAllVisible,
+              }
+            : null
+        }
       />
 
       <AddProviderModal
@@ -311,6 +444,33 @@ export function ProvidersManager() {
                 Also delete all{" "}
                 <strong>{deleteTarget.gameCount} games</strong> linked to{" "}
                 <strong>{deleteTarget.name}</strong>.
+              </span>
+            </label>
+          ) : null
+        }
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => !bulkDeleting && setBulkDeleteOpen(false)}
+        onConfirm={handleConfirmBulkDelete}
+        loading={bulkDeleting}
+        title="Bulk Delete Providers"
+        description={`Are you sure you want to delete ${selectedProvidersList.length} selected provider(s)?`}
+        confirmLabel={`Delete ${selectedProvidersList.length} Providers`}
+        extraContent={
+          selectedLinkedGamesTotal > 0 ? (
+            <label className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FEF6E4] dark:bg-[#E7A92B]/10 border border-[#E7A92B]/40 text-xs text-[var(--ab-heading)] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={bulkCascade}
+                onChange={(e) => setBulkCascade(e.target.checked)}
+                className="mt-0.5 accent-[#C73A32]"
+              />
+              <span>
+                Also delete all{" "}
+                <strong>{selectedLinkedGamesTotal.toLocaleString()} games</strong>{" "}
+                linked to the selected providers.
               </span>
             </label>
           ) : null

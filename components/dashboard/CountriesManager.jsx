@@ -1,16 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Pencil, Plus, Trash2, Upload } from "lucide-react";
-import { REGIONS } from "@/config/api.config";
-import { useCatalog } from "@/hooks/useCatalogContext";
-import { Badge } from "@/components/ui/Badge";
-import { SearchInput } from "@/components/ui/SearchInput";
-import { FilterPills } from "@/components/ui/FilterPills";
-import { DataTable } from "@/components/ui/DataTable";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { AddCountryModal } from "@/components/dashboard/AddCountryModal";
-import { BulkImportModal } from "@/components/dashboard/BulkImportModal";
+import { ArrowUpDown, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { REGIONS } from "../../config/api.config";
+import { useCatalog } from "../../hooks/useCatalogContext";
+import { Badge } from "../ui/Badge";
+import { SearchInput } from "../ui/SearchInput";
+import { FilterPills } from "../ui/FilterPills";
+import { DataTable } from "../ui/DataTable";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { CountryFlag } from "../ui/CountryFlag";
+import { AddCountryModal } from "./AddCountryModal";
+import { BulkImportModal } from "./BulkImportModal";
+
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 export function CountriesManager() {
   const {
@@ -24,6 +27,8 @@ export function CountriesManager() {
   } = useCatalog();
 
   const [region, setRegion] = useState("All countries");
+  const [letter, setLetter] = useState("ALL");
+  const [sortBy, setSortBy] = useState("az");
   const [query, setQuery] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -42,10 +47,24 @@ export function CountriesManager() {
     ];
   }, [countries]);
 
+  const availableLetters = useMemo(() => {
+    const set = new Set();
+    for (const c of countries) {
+      if (region !== "All countries" && c.region !== region) continue;
+      const first = String(c.name || "").trim().charAt(0).toUpperCase();
+      if (first >= "A" && first <= "Z") set.add(first);
+    }
+    return set;
+  }, [countries, region]);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return countries.filter((c) => {
+    const list = countries.filter((c) => {
       if (region !== "All countries" && c.region !== region) return false;
+      if (letter !== "ALL") {
+        const first = String(c.name || "").trim().charAt(0).toUpperCase();
+        if (first !== letter) return false;
+      }
       if (
         q &&
         !c.name.toLowerCase().includes(q) &&
@@ -57,7 +76,30 @@ export function CountriesManager() {
       }
       return true;
     });
-  }, [countries, region, query]);
+
+    if (sortBy === "az") {
+      return [...list].sort((a, b) =>
+        (a.name || "").localeCompare(b.name || "", undefined, {
+          sensitivity: "base",
+        })
+      );
+    }
+    if (sortBy === "za") {
+      return [...list].sort((a, b) =>
+        (b.name || "").localeCompare(a.name || "", undefined, {
+          sensitivity: "base",
+        })
+      );
+    }
+    if (sortBy === "newest") {
+      return [...list].sort(
+        (a, b) =>
+          new Date(b.createdAt || 0).getTime() -
+          new Date(a.createdAt || 0).getTime()
+      );
+    }
+    return list;
+  }, [countries, region, letter, sortBy, query]);
 
   const openAdd = () => {
     setEditingCountry(null);
@@ -116,17 +158,13 @@ export function CountriesManager() {
       label: "Country",
       render: (row) => (
         <div className="flex items-center gap-3">
-          <div className="w-9 h-6 rounded overflow-hidden border border-black/15 flex flex-col shrink-0">
-            {(row.flagColors || ["#11B2BF", "#E7A92B", "#071F29"])
-              .slice(0, 3)
-              .map((color, idx) => (
-                <span
-                  key={idx}
-                  className="flex-1 w-full"
-                  style={{ backgroundColor: color }}
-                />
-              ))}
-          </div>
+          <CountryFlag
+            flagUrl={row.flagUrl}
+            name={row.name}
+            code={row.code}
+            flagColors={row.flagColors}
+            size="sm"
+          />
           <div>
             <div className="font-heading font-bold text-sm text-[var(--ab-heading)]">
               {row.name}
@@ -193,13 +231,29 @@ export function CountriesManager() {
   return (
     <div className="space-y-5">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          placeholder="Search country name, code, or ID..."
-          ariaLabel="Search countries"
-          className="w-full md:w-80"
-        />
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 w-full md:w-auto">
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder="Search country name, code, or ID..."
+            ariaLabel="Search countries"
+            className="w-full sm:w-72"
+          />
+
+          <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[var(--ab-surface)] border border-[var(--ab-border)] shrink-0">
+            <ArrowUpDown className="w-3.5 h-3.5 text-[#0A7985] dark:text-[#11B2BF]" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort countries by name"
+              className="bg-transparent text-xs font-semibold text-[var(--ab-heading)] focus:outline-none cursor-pointer"
+            >
+              <option value="az">Name: A → Z</option>
+              <option value="za">Name: Z → A</option>
+              <option value="newest">Newest First</option>
+            </select>
+          </div>
+        </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
@@ -219,7 +273,49 @@ export function CountriesManager() {
         </div>
       </div>
 
-      <FilterPills options={regionOptions} value={region} onChange={setRegion} />
+      <FilterPills
+        options={regionOptions}
+        value={region}
+        onChange={(nextRegion) => {
+          setRegion(nextRegion);
+          setLetter("ALL");
+        }}
+      />
+
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setLetter("ALL")}
+          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+            letter === "ALL"
+              ? "bg-[#071F29] text-white dark:bg-[#E7A92B] dark:text-[#071F29]"
+              : "bg-[var(--ab-surface)] text-[var(--ab-text)] border border-[var(--ab-border)] hover:border-[#11B2BF]"
+          }`}
+        >
+          All
+        </button>
+        {ALPHABET.map((ch) => {
+          const hasMatch = availableLetters.has(ch);
+          const active = letter === ch;
+          return (
+            <button
+              key={ch}
+              type="button"
+              disabled={!hasMatch}
+              onClick={() => setLetter(active ? "ALL" : ch)}
+              className={`w-7 h-7 rounded-lg text-xs font-mono font-bold transition-colors ${
+                active
+                  ? "bg-[#071F29] text-white dark:bg-[#E7A92B] dark:text-[#071F29] cursor-pointer"
+                  : hasMatch
+                    ? "bg-[var(--ab-surface)] text-[var(--ab-heading)] border border-[var(--ab-border)] hover:border-[#11B2BF] cursor-pointer"
+                    : "bg-[var(--ab-surface)] text-[var(--ab-text)] border border-[var(--ab-border)] opacity-35 cursor-not-allowed"
+              }`}
+            >
+              {ch}
+            </button>
+          );
+        })}
+      </div>
 
       <DataTable
         columns={columns}

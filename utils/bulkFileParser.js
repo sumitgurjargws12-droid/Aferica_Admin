@@ -3,7 +3,7 @@ import {
   API_CONFIG,
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MB,
-} from "@/config/api.config";
+} from "../config/api.config";
 
 function normalizeHeader(h) {
   return String(h || "")

@@ -1,11 +1,13 @@
-import { API_CONFIG } from "@/config/api.config";
-import { httpClient } from "@/services/httpClient";
+import { API_CONFIG } from "../config/api.config";
+import { httpClient } from "./httpClient";
 
 export const countriesService = {
-  async list({ region, q } = {}) {
+  async list({ region, q, letter, sort } = {}) {
     const res = await httpClient.get(API_CONFIG.endpoints.countries, {
       region: region && region !== "All countries" ? region : undefined,
       q: q?.trim() || undefined,
+      letter: letter && letter !== "ALL" ? letter : undefined,
+      sort: sort || undefined,
     });
     return {
       items: res?.data ?? [],
@@ -15,6 +17,15 @@ export const countriesService = {
 
   async getById(idOrSlug) {
     const res = await httpClient.get(API_CONFIG.endpoints.countryBySlug(idOrSlug));
+    return res?.data ?? null;
+  },
+
+  async resolveFlag(name, code = "") {
+    if (!name?.trim() && !code?.trim()) return null;
+    const res = await httpClient.get(API_CONFIG.endpoints.countryFlag, {
+      name: name?.trim() || undefined,
+      code: code?.trim() || undefined,
+    });
     return res?.data ?? null;
   },
 

@@ -3,15 +3,15 @@
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ExternalLink, Monitor, Pencil, Plus, Smartphone, Trash2, Upload } from "lucide-react";
-import { useCatalog } from "@/hooks/useCatalogContext";
-import { useGamesBrowser } from "@/hooks/useGamesBrowser";
-import { Badge } from "@/components/ui/Badge";
-import { SearchInput } from "@/components/ui/SearchInput";
-import { FilterPills } from "@/components/ui/FilterPills";
-import { DataTable } from "@/components/ui/DataTable";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { AddGameModal } from "@/components/dashboard/AddGameModal";
-import { BulkImportModal } from "@/components/dashboard/BulkImportModal";
+import { useCatalog } from "../../hooks/useCatalogContext";
+import { useGamesBrowser } from "../../hooks/useGamesBrowser";
+import { Badge } from "../ui/Badge";
+import { SearchInput } from "../ui/SearchInput";
+import { FilterPills } from "../ui/FilterPills";
+import { DataTable } from "../ui/DataTable";
+import { ConfirmDialog } from "../ui/ConfirmDialog";
+import { AddGameModal } from "./AddGameModal";
+import { BulkImportModal } from "./BulkImportModal";
 
 const DEVICE_OPTIONS = [
   { value: "all", label: "All devices" },
@@ -41,6 +41,7 @@ export function GamesManager() {
     bulkAddGames,
     editGame,
     removeGame,
+    bulkRemoveGames,
   } = useGamesBrowser(initialProvider, initialCountry);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -49,10 +50,45 @@ export function GamesManager() {
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [bulkDeleteMode, setBulkDeleteMode] = useState(false);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+
+  const toggleBulkDeleteMode = () => {
+    setBulkDeleteMode((prev) => {
+      if (prev) setSelectedIds(new Set());
+      return !prev;
+    });
+  };
+
   const filteredProvidersForDropdown = useMemo(() => {
     if (countryId === "all") return providers;
     return providers.filter((p) => p.countryId === countryId);
   }, [providers, countryId]);
+
+  const toggleRow = (key) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const toggleAllVisible = (visibleKeys) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      const allSelected =
+        visibleKeys.length > 0 && visibleKeys.every((k) => next.has(k));
+      if (allSelected) {
+        visibleKeys.forEach((k) => next.delete(k));
+      } else {
+        visibleKeys.forEach((k) => next.add(k));
+      }
+      return next;
+    });
+  };
 
   const openAdd = () => {
     setEditingGame(null);
@@ -76,6 +112,11 @@ export function GamesManager() {
     setDeleting(true);
     try {
       await removeGame(deleteTarget.id, deleteTarget.name);
+      setSelectedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(deleteTarget.id);
+        return next;
+      });
       setDeleteTarget(null);
     } catch (err) {
       pushToast({
@@ -85,6 +126,26 @@ export function GamesManager() {
       });
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    const ids = [...selectedIds];
+    if (ids.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      await bulkRemoveGames(ids);
+      setSelectedIds(new Set());
+      setBulkDeleteOpen(false);
+      setBulkDeleteMode(false);
+    } catch (err) {
+      pushToast({
+        title: "Bulk delete failed",
+        description: err?.message || "Could not delete selected games.",
+        variant: "error",
+      });
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -240,6 +301,18 @@ export function GamesManager() {
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
+            onClick={toggleBulkDeleteMode}
+            className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border font-sans text-xs font-bold cursor-pointer transition-colors ${
+              bulkDeleteMode
+                ? "border-[#C73A32] bg-[#C73A32]/10 text-[#C73A32]"
+                : "border-[var(--ab-border)] bg-[var(--ab-surface)] hover:border-[#C73A32]/60 text-[var(--ab-heading)]"
+            }`}
+          >
+            <Trash2 className="w-4 h-4 text-[#C73A32]" />{" "}
+            {bulkDeleteMode ? "Exit Bulk Delete" : "Bulk Delete"}
+          </button>
+          <button
+            type="button"
             onClick={() => setBulkOpen(true)}
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-[var(--ab-border)] bg-[var(--ab-surface)] hover:border-[#11B2BF] text-[var(--ab-heading)] font-sans text-xs font-bold cursor-pointer transition-colors"
           >
@@ -267,6 +340,39 @@ export function GamesManager() {
         </span>
       </div>
 
+      {bulkDeleteMode && (
+        <div className="px-4 py-3 rounded-2xl bg-[#071F29] text-white border border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="font-sans text-xs sm:text-sm">
+            {selectedIds.size > 0 ? (
+              <>
+                <strong className="text-[#E7A92B]">{selectedIds.size}</strong>{" "}
+                game(s) selected
+              </>
+            ) : (
+              "Tick the games you want to delete."
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleBulkDeleteMode}
+              className="px-3 py-1.5 rounded-lg border border-white/20 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={selectedIds.size === 0}
+              onClick={() => setBulkDeleteOpen(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-[#C73A32] hover:bg-[#b12f28] text-white text-xs font-bold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete Selected (
+              {selectedIds.size})
+            </button>
+          </div>
+        </div>
+      )}
+
       <DataTable
         columns={columns}
         rows={gamesPage.items}
@@ -280,6 +386,15 @@ export function GamesManager() {
           total: gamesPage.total,
           onPageChange: setPage,
         }}
+        selection={
+          bulkDeleteMode
+            ? {
+                selectedKeys: selectedIds,
+                onToggleRow: toggleRow,
+                onToggleAll: toggleAllVisible,
+              }
+            : null
+        }
       />
 
       <AddGameModal
@@ -318,6 +433,16 @@ export function GamesManager() {
             : ""
         }
         confirmLabel="Delete Game"
+      />
+
+      <ConfirmDialog
+        open={bulkDeleteOpen}
+        onClose={() => !bulkDeleting && setBulkDeleteOpen(false)}
+        onConfirm={handleConfirmBulkDelete}
+        loading={bulkDeleting}
+        title="Bulk Delete Games"
+        description={`Are you sure you want to delete ${selectedIds.size} selected game(s) from the catalog?`}
+        confirmLabel={`Delete ${selectedIds.size} Games`}
       />
     </div>
   );

@@ -1,5 +1,5 @@
-import { API_CONFIG } from "@/config/api.config";
-import { httpClient } from "@/services/httpClient";
+import { API_CONFIG } from "../config/api.config";
+import { httpClient } from "./httpClient";
 
 export const providersService = {
   async list({ countryId, group, q, hasGames } = {}) {
@@ -44,6 +44,13 @@ export const providersService = {
   async remove(idOrSlug, { cascade = false } = {}) {
     return httpClient.del(API_CONFIG.endpoints.providerBySlug(idOrSlug), {
       cascade: cascade ? "true" : undefined,
+    });
+  },
+
+  async bulkRemove(providerIds, { cascade = false } = {}) {
+    return httpClient.post(API_CONFIG.endpoints.providersBulkDelete, {
+      providerIds,
+      cascade,
     });
   },
 };

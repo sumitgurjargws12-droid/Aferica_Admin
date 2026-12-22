@@ -1,5 +1,5 @@
-import { DashboardShell } from "@/components/layout/DashboardShell";
-import { ProvidersManager } from "@/components/dashboard/ProvidersManager";
+import { DashboardShell } from "../../components/layout/DashboardShell";
+import { ProvidersManager } from "../../components/dashboard/ProvidersManager";
 
 export default function ProvidersPage() {
   return (

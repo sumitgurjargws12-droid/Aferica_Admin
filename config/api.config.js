@@ -1,24 +1,23 @@
 export const API_CONFIG = {
-  baseUrl: (process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000").replace(
-    /\/+$/,
-    ""
-  ),
-  frontendUrl: (
-    process.env.NEXT_PUBLIC_FRONTEND_URL || "http://localhost:3002"
-  ).replace(/\/+$/, ""),
+  baseUrl: ("http://localhost:3000" || process.env.NEXT_PUBLIC_API_URL).replace(/\/+$/, ""),
+  //  baseUrl: ("https://aferica-backend.vercel.app/" || process.env.LIVE_BACKEND_URL).replace(/\/+$/, ""),
   timeoutMs: 30000,
   endpoints: {
     health: "/api/health",
     countries: "/api/countries",
+    countryFlag: "/api/countries/flag",
     countriesBulk: "/api/countries/bulk",
     countryBySlug: (slug) => `/api/countries/${encodeURIComponent(slug)}`,
     providers: "/api/providers",
     providersBulk: "/api/providers/bulk",
+    providersBulkDelete: "/api/providers/bulk-delete",
     providerBySlug: (slug) => `/api/providers/${encodeURIComponent(slug)}`,
     games: "/api/games",
     gamesBulk: "/api/games/bulk",
+    gamesBulkDelete: "/api/games/bulk-delete",
     gameById: (id) => `/api/games/${encodeURIComponent(id)}`,
     parsePdf: "/api/upload/parse-pdf",
+    analytics: "/api/analytics",
   },
 };
 

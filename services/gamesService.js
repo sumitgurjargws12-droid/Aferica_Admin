@@ -1,5 +1,5 @@
-import { API_CONFIG, DEFAULT_GAMES_PAGE_SIZE } from "@/config/api.config";
-import { httpClient } from "@/services/httpClient";
+import { API_CONFIG, DEFAULT_GAMES_PAGE_SIZE } from "../config/api.config";
+import { httpClient } from "./httpClient";
 
 export const gamesService = {
   async list({
@@ -53,5 +53,9 @@ export const gamesService = {
 
   async remove(id) {
     return httpClient.del(API_CONFIG.endpoints.gameById(id));
+  },
+
+  async bulkRemove(ids) {
+    return httpClient.post(API_CONFIG.endpoints.gamesBulkDelete, { ids });
   },
 };

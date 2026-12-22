@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "../ui/Modal";
 
 export function AddGameModal({
   open,

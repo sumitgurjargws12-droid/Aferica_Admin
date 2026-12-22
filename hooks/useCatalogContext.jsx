@@ -8,9 +8,9 @@ import {
   useMemo,
   useState,
 } from "react";
-import { countriesService, providersService } from "@/services";
-import { useToast } from "@/hooks/useToast";
-import { ToastContainer } from "@/components/ui/ToastContainer";
+import { countriesService, providersService } from "../services";
+import { useToast } from "./useToast";
+import { ToastContainer } from "../components/ui/ToastContainer";
 
 const CatalogContext = createContext(null);
 
@@ -195,6 +195,22 @@ export function CatalogProvider({ children }) {
     [refreshCatalog, pushToast]
   );
 
+  const bulkRemoveProviders = useCallback(
+    async (providerIds, { cascade = false } = {}) => {
+      const res = await providersService.bulkRemove(providerIds, { cascade });
+      await refreshCatalog({ silent: true });
+      pushToast({
+        title: "Providers deleted",
+        description: `${res.deletedProviders || 0} provider(s)${
+          res.deletedGames ? ` and ${res.deletedGames} game(s)` : ""
+        } removed.`,
+        variant: "info",
+      });
+      return res;
+    },
+    [refreshCatalog, pushToast]
+  );
+
   const value = useMemo(
     () => ({
       countries,
@@ -212,6 +228,7 @@ export function CatalogProvider({ children }) {
       bulkAddProviders,
       editProvider,
       removeProvider,
+      bulkRemoveProviders,
       pushToast,
     }),
     [
@@ -230,6 +247,7 @@ export function CatalogProvider({ children }) {
       bulkAddProviders,
       editProvider,
       removeProvider,
+      bulkRemoveProviders,
       pushToast,
     ]
   );

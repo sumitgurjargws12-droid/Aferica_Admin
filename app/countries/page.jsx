@@ -1,5 +1,5 @@
-import { DashboardShell } from "@/components/layout/DashboardShell";
-import { CountriesManager } from "@/components/dashboard/CountriesManager";
+import { DashboardShell } from "../../components/layout/DashboardShell";
+import { CountriesManager } from "../../components/dashboard/CountriesManager";
 
 export default function CountriesPage() {
   return (

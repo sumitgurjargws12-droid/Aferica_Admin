@@ -1,4 +1,4 @@
-import { API_CONFIG } from "@/config/api.config";
+import { API_CONFIG } from "../config/api.config";
 
 export class ApiError extends Error {
   constructor(status, message, details = null) {

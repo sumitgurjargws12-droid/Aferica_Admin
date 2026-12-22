@@ -1,5 +1,5 @@
-import { DashboardShell } from "@/components/layout/DashboardShell";
-import { OverviewPanel } from "@/components/dashboard/OverviewPanel";
+import { DashboardShell } from "../components/layout/DashboardShell";
+import { OverviewPanel } from "../components/dashboard/OverviewPanel";
 
 export default function DashboardHomePage() {
   return (

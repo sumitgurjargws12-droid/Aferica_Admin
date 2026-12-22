@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { CheckCircle2, FileSpreadsheet, Upload } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
-import { Badge } from "@/components/ui/Badge";
-import { MAX_UPLOAD_MB } from "@/config/api.config";
-import { parseBulkFile, parseBulkText } from "@/utils/bulkFileParser";
+import { Modal } from "../ui/Modal";
+import { Badge } from "../ui/Badge";
+import { MAX_UPLOAD_MB } from "../../config/api.config";
+import { parseBulkFile, parseBulkText } from "../../utils/bulkFileParser";
 
 const ACCEPT_EXTENSIONS = ".pdf,.xlsx,.xls,.csv,.html,.htm,.json,.txt";
 

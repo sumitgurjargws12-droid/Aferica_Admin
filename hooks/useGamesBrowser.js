@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { DEFAULT_GAMES_PAGE_SIZE } from "@/config/api.config";
-import { gamesService } from "@/services";
-import { useCatalog } from "@/hooks/useCatalogContext";
+import { DEFAULT_GAMES_PAGE_SIZE } from "../config/api.config";
+import { gamesService } from "../services";
+import { useCatalog } from "./useCatalogContext";
 
 export function useGamesBrowser(initialProvider = "all", initialCountry = "all") {
   const { refreshCatalog, pushToast } = useCatalog();
@@ -133,6 +133,20 @@ export function useGamesBrowser(initialProvider = "all", initialCountry = "all")
     [loadGames, refreshCatalog, pushToast]
   );
 
+  const bulkRemoveGames = useCallback(
+    async (ids) => {
+      const res = await gamesService.bulkRemove(ids);
+      await Promise.all([loadGames({ silent: true }), refreshCatalog({ silent: true })]);
+      pushToast({
+        title: "Games deleted",
+        description: `${res.deletedCount || 0} game(s) removed from the catalog.`,
+        variant: "info",
+      });
+      return res;
+    },
+    [loadGames, refreshCatalog, pushToast]
+  );
+
   return {
     countryId,
     setCountryId: handleCountryChange,
@@ -152,5 +166,6 @@ export function useGamesBrowser(initialProvider = "all", initialCountry = "all")
     bulkAddGames,
     editGame,
     removeGame,
+    bulkRemoveGames,
   };
 }

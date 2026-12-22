@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { PROVIDER_GROUPS } from "@/config/api.config";
-import { Modal } from "@/components/ui/Modal";
+import { PROVIDER_GROUPS } from "../../config/api.config";
+import { Modal } from "../ui/Modal";
 
 export function AddProviderModal({
   open,

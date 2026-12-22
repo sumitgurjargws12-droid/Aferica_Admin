@@ -10,14 +10,14 @@ import {
   Layers,
   Plus,
 } from "lucide-react";
-import { REGIONS } from "@/config/api.config";
-import { useCatalog } from "@/hooks/useCatalogContext";
-import { gamesService } from "@/services";
-import { StatCard } from "@/components/ui/StatCard";
-import { Badge } from "@/components/ui/Badge";
-import { AddCountryModal } from "@/components/dashboard/AddCountryModal";
-import { AddProviderModal } from "@/components/dashboard/AddProviderModal";
-import { AddGameModal } from "@/components/dashboard/AddGameModal";
+import { REGIONS } from "../../config/api.config";
+import { useCatalog } from "../../hooks/useCatalogContext";
+import { gamesService } from "../../services";
+import { StatCard } from "../ui/StatCard";
+import { Badge } from "../ui/Badge";
+import { AddCountryModal } from "./AddCountryModal";
+import { AddProviderModal } from "./AddProviderModal";
+import { AddGameModal } from "./AddGameModal";
 
 export function OverviewPanel() {
   const {

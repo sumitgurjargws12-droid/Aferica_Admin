@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Modal } from "@/components/ui/Modal";
+import { useEffect, useState } from "react";
+import { countriesService } from "../../services/countriesService";
+import { Modal } from "../ui/Modal";
+import { CountryFlag } from "../ui/CountryFlag";
 
 function buildInitialForm(initialData) {
   if (!initialData) {
@@ -34,6 +36,41 @@ export function AddCountryModal({
   const [form, setForm] = useState(() => buildInitialForm(initialData));
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [flagLookup, setFlagLookup] = useState({ query: "", data: null });
+
+  const trimmedName = form.name.trim();
+  const resolvedFlag =
+    trimmedName.length >= 2 && flagLookup.query === trimmedName.toLowerCase()
+      ? flagLookup.data
+      : isEdit && initialData?.flagUrl
+        ? { code: initialData.code, flagUrl: initialData.flagUrl }
+        : null;
+
+  useEffect(() => {
+    if (!open || trimmedName.length < 2) return undefined;
+    let active = true;
+    const queryKey = trimmedName.toLowerCase();
+    const timer = setTimeout(async () => {
+      try {
+        const data = await countriesService.resolveFlag(
+          trimmedName,
+          initialData?.code || ""
+        );
+        if (active) {
+          setFlagLookup({ query: queryKey, data });
+        }
+      } catch {
+        if (active) {
+          setFlagLookup({ query: queryKey, data: null });
+        }
+      }
+    }, 220);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [open, trimmedName, initialData?.code]);
 
   const updateField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -61,7 +98,9 @@ export function AddCountryModal({
         name,
         ...(isEdit
           ? {}
-          : { countryId: form.countryId.trim().toUpperCase() || undefined }),
+          : {
+              countryId: form.countryId.trim().toUpperCase() || undefined,
+            }),
         region: form.region.trim() || undefined,
         currency: form.currency.trim() || undefined,
         languages: form.languages.trim() || undefined,
@@ -97,17 +136,34 @@ export function AddCountryModal({
         )}
 
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-[var(--ab-heading)]">
-            Country Name *
-          </label>
-          <input
-            type="text"
-            required
-            value={form.name}
-            onChange={(e) => updateField("name", e.target.value)}
-            placeholder="e.g. Kenya"
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
-          />
+          <div className="flex items-center justify-between">
+            <label className="block text-xs font-bold text-[var(--ab-heading)]">
+              Country Name *
+            </label>
+            {resolvedFlag && (
+              <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#E5F4F6] dark:bg-[#0B2D38] text-[#0A7985] dark:text-[#11B2BF]">
+                Flag: {resolvedFlag.code}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2.5">
+            <div className="p-1.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] shrink-0 flex items-center justify-center">
+              <CountryFlag
+                flagUrl={resolvedFlag?.flagUrl}
+                name={form.name}
+                code={resolvedFlag?.code || initialData?.code}
+                size="md"
+              />
+            </div>
+            <input
+              type="text"
+              required
+              value={form.name}
+              onChange={(e) => updateField("name", e.target.value)}
+              placeholder="e.g. India, Kenya, Nigeria"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

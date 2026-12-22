@@ -6,8 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
+  BarChart3,
   Building2,
-  ExternalLink,
   Gamepad2,
   Globe2,
   LayoutDashboard,
@@ -17,8 +17,8 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { API_CONFIG } from "@/config/api.config";
-import { useCatalog } from "@/hooks/useCatalogContext";
+import { API_CONFIG } from "../../config/api.config";
+import { useCatalog } from "../../hooks/useCatalogContext";
 
 function subscribeTheme(callback) {
   window.addEventListener("deshboad-theme-change", callback);
@@ -85,6 +85,12 @@ export function DashboardShell({
       icon: Gamepad2,
       count: stats.totalGames,
     },
+    {
+      label: "Performance",
+      href: "/performance",
+      icon: BarChart3,
+      count: null,
+    },
   ];
 
   const isActive = (href) =>
@@ -128,11 +134,10 @@ export function DashboardShell({
               key={item.href}
               href={item.href}
               onClick={() => setSidebarOpen(false)}
-              className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-sans text-sm font-medium transition-all ${
-                active
-                  ? "bg-[#E7A92B] text-[#071F29] font-bold shadow-sm"
-                  : "text-[#ADC1C7] hover:text-white hover:bg-white/[0.06]"
-              }`}
+              className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-sans text-sm font-medium transition-all ${active
+                ? "bg-[#E7A92B] text-[#071F29] font-bold shadow-sm"
+                : "text-[#ADC1C7] hover:text-white hover:bg-white/[0.06]"
+                }`}
             >
               <span className="flex items-center gap-3">
                 <Icon className="w-4 h-4 shrink-0" />
@@ -140,11 +145,10 @@ export function DashboardShell({
               </span>
               {item.count !== null && (
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                    active
-                      ? "bg-[#071F29]/15 text-[#071F29]"
-                      : "bg-white/10 text-[#DCE8EA]"
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${active
+                    ? "bg-[#071F29]/15 text-[#071F29]"
+                    : "bg-white/10 text-[#DCE8EA]"
+                    }`}
                 >
                   {loading ? "…" : item.count.toLocaleString()}
                 </span>
@@ -159,9 +163,8 @@ export function DashboardShell({
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-2 font-sans text-xs font-semibold text-white">
             <span
-              className={`w-2 h-2 rounded-full ${
-                apiConnected ? "bg-[#1D9D69]" : "bg-[#C73A32]"
-              }`}
+              className={`w-2 h-2 rounded-full ${apiConnected ? "bg-[#1D9D69]" : "bg-[#C73A32]"
+                }`}
             />
             {apiConnected ? "API Connected" : "API Offline"}
           </span>
@@ -181,15 +184,6 @@ export function DashboardShell({
         <div className="font-mono text-[11px] text-[#ADC1C7] truncate">
           BackEnd: {API_CONFIG.baseUrl}
         </div>
-
-        <a
-          href={API_CONFIG.frontendUrl}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex items-center gap-1.5 font-sans text-[11px] font-semibold text-[#11B2BF] hover:underline"
-        >
-          Open FrontEnd site <ExternalLink className="w-3 h-3" />
-        </a>
       </div>
     </div>
   );

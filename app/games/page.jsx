@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { DashboardShell } from "@/components/layout/DashboardShell";
-import { GamesManager } from "@/components/dashboard/GamesManager";
+import { DashboardShell } from "../../components/layout/DashboardShell";
+import { GamesManager } from "../../components/dashboard/GamesManager";
 
 export default function GamesPage() {
   return (

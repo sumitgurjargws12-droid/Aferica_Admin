@@ -1,5 +1,6 @@
-export { API_CONFIG, REGIONS, PROVIDER_GROUPS } from "@/config/api.config";
-export { ApiError, httpClient, setAuthTokenProvider } from "@/services/httpClient";
-export { countriesService } from "@/services/countriesService";
-export { providersService } from "@/services/providersService";
-export { gamesService } from "@/services/gamesService";
+export { API_CONFIG, REGIONS, PROVIDER_GROUPS } from "../config/api.config";
+export { ApiError, httpClient, setAuthTokenProvider } from "./httpClient";
+export { countriesService } from "./countriesService";
+export { providersService } from "./providersService";
+export { gamesService } from "./gamesService";
+export { analyticsService } from "./analyticsService";

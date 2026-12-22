@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import { Modal } from "@/components/ui/Modal";
+import { Modal } from "./Modal";
 
 export function ConfirmDialog({
   open,
