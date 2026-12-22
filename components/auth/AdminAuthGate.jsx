@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Image from "next/image";
 import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, UserPlus } from "lucide-react";
-import { API_CONFIG } from "../../config/api.config";
 import { useAuth } from "../../hooks/useAuthContext";
 
 export function AdminAuthGate({ children }) {
@@ -119,7 +118,7 @@ export function AdminAuthGate({ children }) {
 
           {statusError && (
             <div className="p-3 rounded-xl bg-[#FEF6E4] dark:bg-[#E7A92B]/10 border border-[#E7A92B]/40 text-xs font-medium text-[#7A5208] dark:text-[#F6C866]">
-              Auth API check fail ({API_CONFIG.baseUrl}): {statusError}
+              Connection warning: {statusError}
             </div>
           )}
 

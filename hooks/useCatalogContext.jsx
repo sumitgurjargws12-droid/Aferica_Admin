@@ -8,7 +8,12 @@ import {
   useMemo,
   useState,
 } from "react";
-import { countriesService, providersService } from "../services";
+import {
+  API_CONFIG,
+  countriesService,
+  httpClient,
+  providersService,
+} from "../services";
 import { useToast } from "./useToast";
 import { ToastContainer } from "../components/ui/ToastContainer";
 
@@ -60,8 +65,36 @@ export function CatalogProvider({ children }) {
       .finally(() => {
         if (active) setLoading(false);
       });
+
+    const checkConnection = async () => {
+      try {
+        const health = await httpClient.get(API_CONFIG.endpoints.health);
+        if (active) {
+          setApiConnected(
+            health?.status === "ok" && health?.database !== "disconnected"
+          );
+        }
+      } catch {
+        if (active) setApiConnected(false);
+      }
+    };
+
+    const intervalId = setInterval(checkConnection, 10000);
+    const handleOnline = () => checkConnection();
+    const handleOffline = () => {
+      if (active) setApiConnected(false);
+    };
+
+    window.addEventListener("online", handleOnline);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("focus", handleOnline);
+
     return () => {
       active = false;
+      clearInterval(intervalId);
+      window.removeEventListener("online", handleOnline);
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("focus", handleOnline);
     };
   }, []);
 

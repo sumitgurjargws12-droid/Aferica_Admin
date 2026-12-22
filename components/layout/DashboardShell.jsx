@@ -18,7 +18,6 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { API_CONFIG } from "../../config/api.config";
 import { useAuth } from "../../hooks/useAuthContext";
 import { useCatalog } from "../../hooks/useCatalogContext";
 
@@ -169,18 +168,33 @@ export function DashboardShell({
         })}
       </nav>
 
-      {/* API Connection Footer */}
-      <div className="p-4 m-3 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xs space-y-2.5">
+      {/* Connection Footer */}
+      <div
+        className={`p-3.5 mx-3 mt-3 mb-12 rounded-2xl border backdrop-blur-xs transition-all ${
+          apiConnected
+            ? "bg-[#22C55E]/10 border-[#22C55E]/35 shadow-[0_0_20px_-8px_rgba(34,197,94,0.45)]"
+            : "bg-[#EF4444]/10 border-[#EF4444]/40 shadow-[0_0_20px_-8px_rgba(239,68,68,0.5)]"
+        }`}
+      >
         <div className="flex items-center justify-between gap-2">
-          <span className="flex items-center gap-2 font-sans text-xs font-semibold text-white">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                apiConnected
-                  ? "bg-[#1D9D69] shadow-[0_0_8px_rgba(29,157,105,0.8)]"
-                  : "bg-[#C73A32]"
-              }`}
-            />
-            {apiConnected ? "API Connected" : "API Offline"}
+          <span className="flex items-center gap-2.5 font-sans text-xs font-bold text-white">
+            <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
+              <span
+                className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${
+                  apiConnected ? "bg-[#22C55E]" : "bg-[#EF4444]"
+                }`}
+              />
+              <span
+                className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
+                  apiConnected
+                    ? "bg-[#22C55E] shadow-[0_0_12px_2px_rgba(34,197,94,0.9)]"
+                    : "bg-[#EF4444] shadow-[0_0_12px_2px_rgba(239,68,68,0.9)]"
+                }`}
+              />
+            </span>
+            <span className={apiConnected ? "text-[#4ADE80]" : "text-[#F87171]"}>
+              Connected
+            </span>
           </span>
           <button
             type="button"
@@ -193,10 +207,6 @@ export function DashboardShell({
               className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
             />
           </button>
-        </div>
-
-        <div className="font-mono text-[11px] text-[#ADC1C7] truncate">
-          BackEnd: {API_CONFIG.baseUrl}
         </div>
       </div>
     </div>
@@ -302,7 +312,7 @@ export function DashboardShell({
                       API connection issue
                     </div>
                     <p className="font-sans text-xs text-[#8A1C16]/90 dark:text-[#FDA29B]/90">
-                      {error} (Target: <code>{API_CONFIG.baseUrl}</code>)
+                      {error}
                     </p>
                   </div>
                 </div>
