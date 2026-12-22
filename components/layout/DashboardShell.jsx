@@ -125,7 +125,7 @@ export function DashboardShell({
 
       <div className="px-5 pt-6 pb-2">
         <span className="font-sans text-[10px] font-bold uppercase tracking-[0.22em] text-[#11B2BF]">
-          PLATFORM DESHBOAD
+          PLATFORM DASHBOARD
         </span>
       </div>
 
@@ -138,27 +138,24 @@ export function DashboardShell({
               key={item.href}
               href={item.href}
               onClick={() => setSidebarOpen(false)}
-              className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-sans text-sm transition-all ${
-                active
+              className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-sans text-sm transition-all ${active
                   ? "bg-gradient-to-r from-[#E7A92B] to-[#F3BA45] text-[#071F29] font-bold shadow-[0_8px_20px_-8px_rgba(231,169,43,0.65)]"
                   : "text-[#B4C8CE] hover:text-white hover:bg-white/[0.07] font-medium"
-              }`}
+                }`}
             >
               <span className="flex items-center gap-3">
                 <Icon
-                  className={`w-4 h-4 shrink-0 ${
-                    active ? "text-[#071F29]" : "text-[#11B2BF]"
-                  }`}
+                  className={`w-4 h-4 shrink-0 ${active ? "text-[#071F29]" : "text-[#11B2BF]"
+                    }`}
                 />
                 <span>{item.label}</span>
               </span>
               {item.count !== null && (
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                    active
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${active
                       ? "bg-[#071F29]/15 text-[#071F29]"
                       : "bg-white/10 text-[#DCE8EA]"
-                  }`}
+                    }`}
                 >
                   {loading ? "…" : item.count.toLocaleString()}
                 </span>
@@ -170,26 +167,23 @@ export function DashboardShell({
 
       {/* Connection Footer */}
       <div
-        className={`p-3.5 mx-3 mt-3 mb-12 rounded-2xl border backdrop-blur-xs transition-all ${
-          apiConnected
+        className={`p-3.5 mx-3 mt-3 mb-12 rounded-2xl border backdrop-blur-xs transition-all ${apiConnected
             ? "bg-[#22C55E]/10 border-[#22C55E]/35 shadow-[0_0_20px_-8px_rgba(34,197,94,0.45)]"
             : "bg-[#EF4444]/10 border-[#EF4444]/40 shadow-[0_0_20px_-8px_rgba(239,68,68,0.5)]"
-        }`}
+          }`}
       >
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-2.5 font-sans text-xs font-bold text-white">
             <span className="relative flex h-3 w-3 shrink-0 items-center justify-center">
               <span
-                className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${
-                  apiConnected ? "bg-[#22C55E]" : "bg-[#EF4444]"
-                }`}
+                className={`absolute inline-flex h-full w-full rounded-full opacity-75 animate-ping ${apiConnected ? "bg-[#22C55E]" : "bg-[#EF4444]"
+                  }`}
               />
               <span
-                className={`relative inline-flex h-2.5 w-2.5 rounded-full ${
-                  apiConnected
+                className={`relative inline-flex h-2.5 w-2.5 rounded-full ${apiConnected
                     ? "bg-[#22C55E] shadow-[0_0_12px_2px_rgba(34,197,94,0.9)]"
                     : "bg-[#EF4444] shadow-[0_0_12px_2px_rgba(239,68,68,0.9)]"
-                }`}
+                  }`}
               />
             </span>
             <span className={apiConnected ? "text-[#4ADE80]" : "text-[#F87171]"}>
@@ -265,11 +259,10 @@ export function DashboardShell({
                 <Link
                   href="/admin"
                   title="Open Admin Account & Password Settings"
-                  className={`inline-flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl border transition-all cursor-pointer ${
-                    onAdminPage
+                  className={`inline-flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl border transition-all cursor-pointer ${onAdminPage
                       ? "bg-[#FEF6E4] dark:bg-[#E7A92B]/15 border-[#E7A92B] shadow-[0_4px_14px_-6px_rgba(231,169,43,0.6)]"
                       : "bg-[var(--ab-bg)] border-[var(--ab-border)] hover:border-[#11B2BF] hover:shadow-xs"
-                  }`}
+                    }`}
                 >
                   <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0B2D38] to-[#071F29] text-[#E7A92B] flex items-center justify-center font-heading font-extrabold text-[11px] border border-white/10">
                     {(admin.name || admin.adminId || "A").slice(0, 2).toUpperCase()}
