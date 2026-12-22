@@ -65,12 +65,15 @@ export function OverviewPanel() {
   return (
     <div className="space-y-6">
       {/* Quick Action Bar */}
-      <div className="rounded-2xl bg-[#071F29] border border-white/10 p-6 sm:p-8 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-lg">
-        <div className="space-y-1.5">
-          <span className="font-sans text-[11px] font-bold uppercase tracking-[0.2em] text-[#11B2BF]">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#07222D] via-[#071D26] to-[#05151C] border border-white/12 p-6 sm:p-8 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-[0_20px_48px_-20px_rgba(0,0,0,0.65)]">
+        <div className="pointer-events-none absolute -top-20 -right-12 w-72 h-72 rounded-full bg-[#11B2BF]/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 w-64 h-64 rounded-full bg-[#E7A92B]/10 blur-3xl" />
+        <div className="relative space-y-2">
+          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#11B2BF]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#11B2BF]" />
             CATALOG CONTROL CENTER
           </span>
-          <h2 className="font-heading font-bold text-2xl sm:text-3xl tracking-tight">
+          <h2 className="font-heading font-extrabold text-2xl sm:text-3xl tracking-tight">
             Manage{" "}
             <span className="text-[#E7A92B]">
               Countries, Providers &amp; Games
@@ -82,25 +85,25 @@ export function OverviewPanel() {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+        <div className="relative flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setCountryModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-xs font-bold text-white cursor-pointer transition-all hover:-translate-y-0.5"
           >
             <Plus className="w-4 h-4 text-[#11B2BF]" /> Add Country
           </button>
           <button
             type="button"
             onClick={() => setProviderModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-bold text-white cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-xs font-bold text-white cursor-pointer transition-all hover:-translate-y-0.5"
           >
             <Plus className="w-4 h-4 text-[#11B2BF]" /> Add Provider
           </button>
           <button
             type="button"
             onClick={() => setGameModalOpen(true)}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#E7A92B] hover:bg-[#f0b742] text-xs font-bold text-[#071F29] cursor-pointer transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#E7A92B] to-[#F3BA45] hover:brightness-105 text-xs font-bold text-[#071F29] shadow-[0_10px_22px_-8px_rgba(231,169,43,0.6)] cursor-pointer transition-all hover:-translate-y-0.5"
           >
             <Plus className="w-4 h-4" /> Add Game
           </button>
@@ -145,7 +148,7 @@ export function OverviewPanel() {
 
       {/* Breakdown Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 rounded-2xl bg-[var(--ab-surface)] border border-[var(--ab-border)] p-6 space-y-5">
+        <div className="lg:col-span-7 rounded-2xl bg-[var(--ab-surface)] border border-[var(--ab-border)] p-6 space-y-5 shadow-[0_10px_28px_-16px_rgba(7,31,41,0.3)]">
           <div className="flex items-center justify-between gap-4">
             <div>
               <h3 className="font-heading font-bold text-lg text-[var(--ab-heading)]">
@@ -209,7 +212,7 @@ export function OverviewPanel() {
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl bg-[var(--ab-surface)] border border-[var(--ab-border)] p-6 space-y-5">
+        <div className="lg:col-span-5 rounded-2xl bg-[var(--ab-surface)] border border-[var(--ab-border)] p-6 space-y-5 shadow-[0_10px_28px_-16px_rgba(7,31,41,0.3)]">
           <div className="flex items-center justify-between gap-4">
             <div>
               <h3 className="font-heading font-bold text-lg text-[var(--ab-heading)]">

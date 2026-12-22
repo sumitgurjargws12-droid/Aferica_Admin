@@ -20,19 +20,10 @@ import { BarChartCard } from "../charts/BarChartCard";
 import { DonutChartCard } from "../charts/DonutChartCard";
 import { LineChartCard } from "../charts/LineChartCard";
 
-const DEFAULT_TREND = [
-  { day: "Day 1", availability: 98.4, speed: 93.2, mobile: 88.5, security: 83.0 },
-  { day: "Day 2", availability: 98.6, speed: 94.0, mobile: 89.2, security: 82.8 },
-  { day: "Day 3", availability: 98.9, speed: 94.3, mobile: 88.7, security: 82.4 },
-  { day: "Day 4", availability: 99.3, speed: 94.8, mobile: 89.5, security: 82.0 },
-  { day: "Day 5", availability: 99.7, speed: 95.1, mobile: 89.8, security: 81.6 },
-  { day: "Day 6", availability: 98.8, speed: 93.1, mobile: 88.0, security: 81.2 },
-  { day: "Day 7", availability: 99.9, speed: 95.0, mobile: 90.1, security: 82.5 },
-];
-
 export function PerformancePanel() {
   const { countries, providers, stats, pushToast } = useCatalog();
   const [analytics, setAnalytics] = useState(null);
+  const [analyticsError, setAnalyticsError] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -41,9 +32,12 @@ export function PerformancePanel() {
     try {
       const data = await analyticsService.getOverview();
       setAnalytics(data);
-    } catch {
-      // Fall back gracefully to catalog context if analytics endpoint is unavailable
+      setAnalyticsError("");
+    } catch (err) {
       setAnalytics(null);
+      setAnalyticsError(
+        err?.message || "Unable to fetch live analytics from BackEnd."
+      );
     } finally {
       if (!silent) setLoading(false);
     }
@@ -54,10 +48,18 @@ export function PerformancePanel() {
     analyticsService
       .getOverview()
       .then((data) => {
-        if (active) setAnalytics(data);
+        if (active) {
+          setAnalytics(data);
+          setAnalyticsError("");
+        }
       })
-      .catch(() => {
-        if (active) setAnalytics(null);
+      .catch((err) => {
+        if (active) {
+          setAnalytics(null);
+          setAnalyticsError(
+            err?.message || "Unable to fetch live analytics from BackEnd."
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -134,18 +136,10 @@ export function PerformancePanel() {
   }, [analytics, countries]);
 
   const totals = analytics?.totals || stats;
-  const sys = analytics?.systemPerformance || {
-    availability: 99.9,
-    transactionSpeed: 95,
-    mobileResponsiveness: 98,
-    securityEncryption: 100,
-    systemStability: 99.8,
-    overall: 98.7,
-    weeklyTrend: DEFAULT_TREND,
-  };
+  const sys = analytics?.systemPerformance || null;
 
   const platformSegments = useMemo(() => {
-    const both = analytics?.totals?.bothPlatformGames ?? totals.totalGames ?? 0;
+    const both = analytics?.totals?.bothPlatformGames ?? 0;
     const mobOnly = analytics?.totals?.mobileOnlyGames ?? 0;
     const deskOnly = analytics?.totals?.desktopOnlyGames ?? 0;
     return [
@@ -153,31 +147,31 @@ export function PerformancePanel() {
       { label: "Mobile Only", value: mobOnly, color: "#E7A92B" },
       { label: "Desktop Only", value: deskOnly, color: "#2E6ED7" },
     ];
-  }, [analytics, totals.totalGames]);
+  }, [analytics]);
 
   const performanceOverviewSegments = [
     {
       label: "Availability",
-      value: sys.availability,
-      displayValue: `${sys.availability}%`,
+      value: sys?.availability ?? 0,
+      displayValue: sys ? `${sys.availability}%` : "—",
       color: "#1D9D69",
     },
     {
-      label: "Transaction Speed",
-      value: sys.transactionSpeed,
-      displayValue: `${sys.transactionSpeed}%`,
+      label: "API Speed",
+      value: sys?.transactionSpeed ?? 0,
+      displayValue: sys ? `${sys.transactionSpeed}%` : "—",
       color: "#2E6ED7",
     },
     {
       label: "Mobile Coverage",
-      value: sys.mobileResponsiveness,
-      displayValue: `${sys.mobileResponsiveness}%`,
+      value: sys?.mobileResponsiveness ?? 0,
+      displayValue: sys ? `${sys.mobileResponsiveness}%` : "—",
       color: "#6D4AC3",
     },
     {
       label: "Security",
-      value: sys.securityEncryption,
-      displayValue: `${sys.securityEncryption}%`,
+      value: sys?.securityEncryption ?? 0,
+      displayValue: sys ? `${sys.securityEncryption}%` : "—",
       color: "#E7A92B",
     },
   ];
@@ -221,36 +215,50 @@ export function PerformancePanel() {
         </button>
       </div>
 
+      {/* Live Analytics Warning if endpoint failed */}
+      {analyticsError && !loading && (
+        <div className="p-4 rounded-2xl bg-[#FEF6E4] dark:bg-[#E7A92B]/10 border border-[#E7A92B]/40 flex flex-wrap items-center justify-between gap-3 text-xs text-[#7A5208] dark:text-[#F6C866]">
+          <span>Live analytics warning: {analyticsError}</span>
+          <button
+            type="button"
+            onClick={handleRefresh}
+            className="px-3 py-1.5 rounded-lg bg-[#E7A92B] text-[#071F29] font-bold cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* KPI Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
           label="Availability"
-          value={`${sys.availability}%`}
-          subtext="Target: 99.5%+"
+          value={sys ? `${sys.availability}%` : "—"}
+          subtext={`${(totals.totalTrackedRequests ?? 0).toLocaleString()} tracked requests (7d)`}
           icon={Activity}
           accent="green"
           loading={loading}
         />
         <StatCard
-          label="Transaction Speed"
-          value={`${sys.transactionSpeed}%`}
-          subtext="Target: 90%+ · Real-time processing"
+          label="API Speed Score"
+          value={sys ? `${sys.transactionSpeed}%` : "—"}
+          subtext={`Avg response latency: ${sys?.avgResponseMs ?? analytics?.apiHealth?.queryTimeMs ?? 0} ms`}
           icon={Zap}
           accent="blue"
           loading={loading}
         />
         <StatCard
           label="Mobile Support"
-          value={`${sys.mobileResponsiveness}%`}
-          subtext={`${(analytics?.totals?.mobileGames ?? totals.totalGames ?? 0).toLocaleString()} mobile-ready games`}
+          value={sys ? `${sys.mobileResponsiveness}%` : "—"}
+          subtext={`${(analytics?.totals?.mobileGames ?? 0).toLocaleString()} of ${(totals.totalGames ?? 0).toLocaleString()} games`}
           icon={Smartphone}
           accent="teal"
           loading={loading}
         />
         <StatCard
           label="Security & Stability"
-          value={`${sys.systemStability}%`}
-          subtext={`Encryption ${sys.securityEncryption}% · ${analytics?.totals?.gamesWithLinks ?? 0} games with direct links`}
+          value={sys ? `${sys.systemStability}%` : "—"}
+          subtext={`Security ${sys?.securityEncryption ?? 0}% · ${(analytics?.totals?.gamesWithLinks ?? 0).toLocaleString()} games with links`}
           icon={ShieldCheck}
           accent="gold"
           loading={loading}
@@ -262,8 +270,10 @@ export function PerformancePanel() {
         <div className="lg:col-span-7">
           <LineChartCard
             title="Performance Over Time (Last 7 Days)"
-            subtitle="Availability, transaction speed, mobile readiness, and security trends."
-            data={sys.weeklyTrend || DEFAULT_TREND}
+            subtitle="Real daily API uptime, response speed, mobile game ratio, and security."
+            data={sys?.weeklyTrend || []}
+            yMin={0}
+            yMax={100}
             series={[
               { key: "availability", label: "Availability", color: "#1D9D69" },
               { key: "speed", label: "Speed", color: "#2E6ED7" },
@@ -277,9 +287,9 @@ export function PerformancePanel() {
         <div className="lg:col-span-5">
           <DonutChartCard
             title="Performance Overview"
-            subtitle="Composite SLA health score across core metrics."
+            subtitle="Live composite score from MongoDB & API telemetry."
             segments={performanceOverviewSegments}
-            centerValue={`${sys.overall}%`}
+            centerValue={sys ? `${sys.overall}%` : "—"}
             centerLabel="OVERALL"
             loading={loading}
           />

@@ -6,7 +6,7 @@ export function LineChartCard({
   data = [],
   series = [],
   xKey = "day",
-  yMin = 75,
+  yMin = 0,
   yMax = 100,
   loading = false,
 }) {
@@ -20,7 +20,8 @@ export function LineChartCard({
   const innerW = width - padLeft - padRight;
   const innerH = height - padTop - padBottom;
 
-  const yTicks = [100, 95, 90, 85, 80];
+  const step = Math.max(1, Math.round((yMax - yMin) / 4));
+  const yTicks = [yMax, yMax - step, yMax - step * 2, yMax - step * 3, yMin];
 
   const getX = (idx) => {
     if (data.length <= 1) return padLeft + innerW / 2;
@@ -65,6 +66,10 @@ export function LineChartCard({
 
       {loading ? (
         <div className="h-52 rounded-xl bg-black/5 dark:bg-white/5 animate-pulse" />
+      ) : data.length === 0 ? (
+        <div className="h-52 rounded-xl bg-[var(--ab-bg)] border border-dashed border-[var(--ab-border)] flex items-center justify-center text-xs text-[var(--ab-text)]">
+          No live telemetry data available yet.
+        </div>
       ) : (
         <div className="w-full overflow-x-auto">
           <svg

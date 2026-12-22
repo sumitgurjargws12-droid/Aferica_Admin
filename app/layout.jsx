@@ -1,5 +1,7 @@
 import { DM_Sans, Manrope } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "../hooks/useAuthContext";
+import { AdminAuthGate } from "../components/auth/AdminAuthGate";
 import { CatalogProvider } from "../hooks/useCatalogContext";
 
 const dmSans = DM_Sans({
@@ -46,7 +48,11 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="min-h-full font-sans">
-        <CatalogProvider>{children}</CatalogProvider>
+        <AuthProvider>
+          <AdminAuthGate>
+            <CatalogProvider>{children}</CatalogProvider>
+          </AdminAuthGate>
+        </AuthProvider>
       </body>
     </html>
   );

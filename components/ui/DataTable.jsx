@@ -22,7 +22,7 @@ export function DataTable({
   const totalColSpan = columns.length + (selection ? 1 : 0);
 
   return (
-    <div className="rounded-2xl bg-[var(--ab-surface)] border border-[var(--ab-border)] overflow-hidden shadow-xs">
+    <div className="rounded-2xl bg-[var(--ab-surface)] border border-[var(--ab-border)] overflow-hidden shadow-[0_12px_32px_-18px_rgba(7,31,41,0.35)]">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse min-w-[640px]">
           <thead>

@@ -8,6 +8,7 @@ import {
   AlertTriangle,
   BarChart3,
   Building2,
+  ChevronRight,
   Gamepad2,
   Globe2,
   LayoutDashboard,
@@ -18,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { API_CONFIG } from "../../config/api.config";
+import { useAuth } from "../../hooks/useAuthContext";
 import { useCatalog } from "../../hooks/useCatalogContext";
 
 function subscribeTheme(callback) {
@@ -40,6 +42,7 @@ export function DashboardShell({
   children,
 }) {
   const pathname = usePathname();
+  const { admin } = useAuth();
   const { stats, loading, error, apiConnected, refreshCatalog } = useCatalog();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -96,17 +99,19 @@ export function DashboardShell({
   const isActive = (href) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
+  const onAdminPage = pathname.startsWith("/admin");
+
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-[#071F29] text-white">
+    <div className="flex flex-col h-full bg-gradient-to-b from-[#07202B] via-[#061922] to-[#041218] border-r border-white/10 text-white">
       <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3">
-        <Link href="/" className="flex items-center gap-3 min-w-0">
+        <Link href="/" className="flex items-center gap-3 min-w-0 group">
           <Image
             src="/AfricaBet_Logo_Full_OnDark.svg"
             alt="Africa's Bet"
             width={136}
             height={42}
             priority
-            className="h-10 w-auto"
+            className="h-10 w-auto transition-transform group-hover:scale-[1.02]"
           />
         </Link>
         <button
@@ -119,13 +124,13 @@ export function DashboardShell({
         </button>
       </div>
 
-      <div className="px-5 pt-5 pb-2">
-        <span className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#11B2BF]">
+      <div className="px-5 pt-6 pb-2">
+        <span className="font-sans text-[10px] font-bold uppercase tracking-[0.22em] text-[#11B2BF]">
           PLATFORM DESHBOAD
         </span>
       </div>
 
-      <nav className="flex-1 px-3 py-2 space-y-1">
+      <nav className="flex-1 px-3 py-2 space-y-1.5">
         {navItems.map((item) => {
           const active = isActive(item.href);
           const Icon = item.icon;
@@ -134,21 +139,27 @@ export function DashboardShell({
               key={item.href}
               href={item.href}
               onClick={() => setSidebarOpen(false)}
-              className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-sans text-sm font-medium transition-all ${active
-                ? "bg-[#E7A92B] text-[#071F29] font-bold shadow-sm"
-                : "text-[#ADC1C7] hover:text-white hover:bg-white/[0.06]"
-                }`}
+              className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl font-sans text-sm transition-all ${
+                active
+                  ? "bg-gradient-to-r from-[#E7A92B] to-[#F3BA45] text-[#071F29] font-bold shadow-[0_8px_20px_-8px_rgba(231,169,43,0.65)]"
+                  : "text-[#B4C8CE] hover:text-white hover:bg-white/[0.07] font-medium"
+              }`}
             >
               <span className="flex items-center gap-3">
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon
+                  className={`w-4 h-4 shrink-0 ${
+                    active ? "text-[#071F29]" : "text-[#11B2BF]"
+                  }`}
+                />
                 <span>{item.label}</span>
               </span>
               {item.count !== null && (
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${active
-                    ? "bg-[#071F29]/15 text-[#071F29]"
-                    : "bg-white/10 text-[#DCE8EA]"
-                    }`}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                    active
+                      ? "bg-[#071F29]/15 text-[#071F29]"
+                      : "bg-white/10 text-[#DCE8EA]"
+                  }`}
                 >
                   {loading ? "…" : item.count.toLocaleString()}
                 </span>
@@ -159,12 +170,15 @@ export function DashboardShell({
       </nav>
 
       {/* API Connection Footer */}
-      <div className="p-4 m-3 rounded-2xl bg-[#0F313C] border border-white/10 space-y-2.5">
+      <div className="p-4 m-3 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xs space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="flex items-center gap-2 font-sans text-xs font-semibold text-white">
             <span
-              className={`w-2 h-2 rounded-full ${apiConnected ? "bg-[#1D9D69]" : "bg-[#C73A32]"
-                }`}
+              className={`w-2 h-2 rounded-full ${
+                apiConnected
+                  ? "bg-[#1D9D69] shadow-[0_0_8px_rgba(29,157,105,0.8)]"
+                  : "bg-[#C73A32]"
+              }`}
             />
             {apiConnected ? "API Connected" : "API Offline"}
           </span>
@@ -173,7 +187,7 @@ export function DashboardShell({
             onClick={handleRefresh}
             disabled={refreshing}
             aria-label="Refresh catalog data"
-            className="p-1.5 rounded-lg text-[#ADC1C7] hover:text-white hover:bg-white/10 cursor-pointer disabled:opacity-50"
+            className="p-1.5 rounded-lg text-[#ADC1C7] hover:text-white hover:bg-white/10 cursor-pointer disabled:opacity-50 transition-colors"
           >
             <RefreshCw
               className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`}
@@ -189,7 +203,7 @@ export function DashboardShell({
   );
 
   return (
-    <div className="min-h-screen flex bg-[var(--ab-bg)] text-[var(--ab-heading)]">
+    <div className="min-h-screen flex text-[var(--ab-heading)]">
       {/* Desktop Sidebar */}
       <aside className="hidden lg:block w-68 shrink-0 sticky top-0 h-screen">
         {sidebarContent}
@@ -198,7 +212,7 @@ export function DashboardShell({
       {/* Mobile Drawer */}
       {sidebarOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-xs flex"
+          className="fixed inset-0 z-50 lg:hidden bg-black/65 backdrop-blur-xs flex"
           onClick={() => setSidebarOpen(false)}
         >
           <aside
@@ -212,7 +226,7 @@ export function DashboardShell({
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 bg-[var(--ab-surface)]/90 backdrop-blur-md border-b border-[var(--ab-border)] px-4 sm:px-8 py-4">
+        <header className="sticky top-0 z-30 bg-[var(--ab-surface)]/85 backdrop-blur-xl border-b border-[var(--ab-border)] px-4 sm:px-8 py-4 shadow-[0_4px_24px_-16px_rgba(0,0,0,0.2)]">
           <div className="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -224,7 +238,7 @@ export function DashboardShell({
                 <Menu className="w-5 h-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="font-heading font-bold text-xl sm:text-2xl text-[var(--ab-heading)] truncate">
+                <h1 className="font-heading font-extrabold text-xl sm:text-2xl tracking-tight text-[var(--ab-heading)] truncate">
                   {title}
                 </h1>
                 {subtitle && (
@@ -237,11 +251,35 @@ export function DashboardShell({
 
             <div className="flex items-center gap-2.5">
               {actions}
+              {admin && (
+                <Link
+                  href="/admin"
+                  title="Open Admin Account & Password Settings"
+                  className={`inline-flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl border transition-all cursor-pointer ${
+                    onAdminPage
+                      ? "bg-[#FEF6E4] dark:bg-[#E7A92B]/15 border-[#E7A92B] shadow-[0_4px_14px_-6px_rgba(231,169,43,0.6)]"
+                      : "bg-[var(--ab-bg)] border-[var(--ab-border)] hover:border-[#11B2BF] hover:shadow-xs"
+                  }`}
+                >
+                  <span className="w-7 h-7 rounded-lg bg-gradient-to-br from-[#0B2D38] to-[#071F29] text-[#E7A92B] flex items-center justify-center font-heading font-extrabold text-[11px] border border-white/10">
+                    {(admin.name || admin.adminId || "A").slice(0, 2).toUpperCase()}
+                  </span>
+                  <div className="hidden sm:block text-left leading-tight">
+                    <div className="text-xs font-bold text-[var(--ab-heading)] max-w-28 truncate">
+                      {admin.name || admin.adminId}
+                    </div>
+                    <div className="font-mono text-[10px] text-[#0A7985] dark:text-[#11B2BF]">
+                      Admin Account
+                    </div>
+                  </div>
+                  <ChevronRight className="w-3.5 h-3.5 text-[var(--ab-text)] hidden sm:block" />
+                </Link>
+              )}
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label="Toggle theme"
-                className="p-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-[var(--ab-heading)] hover:border-[#11B2BF] transition-colors cursor-pointer"
+                className="p-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-[var(--ab-heading)] hover:border-[#11B2BF] transition-all cursor-pointer"
               >
                 {theme === "dark" ? (
                   <Sun className="w-4 h-4 text-[#E7A92B]" />

@@ -4,6 +4,7 @@ import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_MB,
 } from "../config/api.config";
+import { getAuthToken } from "../services/httpClient";
 
 function normalizeHeader(h) {
   return String(h || "")
@@ -240,10 +241,14 @@ async function extractPdfTextFromBackend(file) {
   const formData = new FormData();
   formData.append("file", file);
 
+  const token = getAuthToken();
+  const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
   const res = await fetch(
     `${API_CONFIG.baseUrl}${API_CONFIG.endpoints.parsePdf}`,
     {
       method: "POST",
+      headers,
       body: formData,
     }
   );

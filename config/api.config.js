@@ -1,9 +1,13 @@
 export const API_CONFIG = {
-  //baseUrl: ("http://localhost:5606" || process.env.NEXT_PUBLIC_API_URL).replace(/\/+$/, ""),
-  baseUrl: ("https://aferica-backend.vercel.app/" || process.env.LIVE_BACKEND_URL).replace(/\/+$/, ""),
+  baseUrl: ("http://localhost:5606" || process.env.NEXT_PUBLIC_API_URL).replace(/\/+$/, ""),
+  //baseUrl: ("https://aferica-backend.vercel.app/" || process.env.LIVE_BACKEND_URL).replace(/\/+$/, ""),
   timeoutMs: 30000,
   endpoints: {
     health: "/api/health",
+    authStatus: "/api/auth/status",
+    authRegister: "/api/auth/register",
+    authLogin: "/api/auth/login",
+    authMe: "/api/auth/me",
     countries: "/api/countries",
     countryFlag: "/api/countries/flag",
     countriesBulk: "/api/countries/bulk",

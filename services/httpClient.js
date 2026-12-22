@@ -10,13 +10,22 @@ export class ApiError extends Error {
 }
 
 let authTokenProvider = null;
+let onUnauthorizedHandler = null;
 
 /**
- * Register a token getter when connecting an authenticated backend later.
+ * Register a token getter when connecting an authenticated backend.
  * Example: setAuthTokenProvider(() => localStorage.getItem("token"))
  */
 export function setAuthTokenProvider(getter) {
   authTokenProvider = getter;
+}
+
+export function getAuthToken() {
+  return typeof authTokenProvider === "function" ? authTokenProvider() : null;
+}
+
+export function setOnUnauthorizedHandler(handler) {
+  onUnauthorizedHandler = handler;
 }
 
 function buildUrl(path, query = {}) {
@@ -64,6 +73,14 @@ export async function request(path, options = {}) {
       : null;
 
     if (!res.ok) {
+      if (
+        res.status === 401 &&
+        !path.startsWith("/api/auth/login") &&
+        !path.startsWith("/api/auth/register") &&
+        typeof onUnauthorizedHandler === "function"
+      ) {
+        onUnauthorizedHandler();
+      }
       const message =
         payload?.error ||
         payload?.message ||

@@ -3,19 +3,19 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  --ab-bg: #f2f7f8;
+  --ab-bg: #eef5f7;
   --ab-surface: #ffffff;
-  --ab-border: #dce8ea;
+  --ab-border: #d7e6e9;
   --ab-text: #495e68;
-  --ab-heading: #092934;
+  --ab-heading: #07222c;
 }
 
 [data-theme="dark"] {
-  --ab-bg: #051820;
-  --ab-surface: #0b2a36;
-  --ab-border: rgba(255, 255, 255, 0.1);
-  --ab-text: #adc1c7;
-  --ab-heading: #f2f7f8;
+  --ab-bg: #04151c;
+  --ab-surface: #09242f;
+  --ab-border: rgba(255, 255, 255, 0.09);
+  --ab-text: #9eb6bd;
+  --ab-heading: #f2f8fa;
 }
 
 @theme inline {
@@ -26,4 +26,13 @@
 body {
   background-color: var(--ab-bg);
   color: var(--ab-heading);
+  background-image:
+    radial-gradient(800px 420px at 85% -10%, rgba(17, 178, 191, 0.09), transparent 65%),
+    radial-gradient(650px 380px at 15% 0%, rgba(231, 169, 43, 0.06), transparent 60%);
+  background-attachment: fixed;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(17, 178, 191, 0.35) transparent;
 }
