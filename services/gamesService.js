@@ -38,9 +38,10 @@ export const gamesService = {
     return res?.data;
   },
 
-  async bulkCreate({ countryId, providerId, games }) {
+  async bulkCreate({ countryId, countryIds, providerId, games }) {
     return httpClient.post(API_CONFIG.endpoints.gamesBulk, {
       countryId,
+      countryIds,
       providerId: providerId || undefined,
       games,
     });

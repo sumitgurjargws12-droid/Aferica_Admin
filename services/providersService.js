@@ -26,9 +26,10 @@ export const providersService = {
     return res?.data;
   },
 
-  async bulkCreate({ countryId, providers }) {
+  async bulkCreate({ countryId, countryIds, providers }) {
     return httpClient.post(API_CONFIG.endpoints.providersBulk, {
       countryId,
+      countryIds,
       providers,
     });
   },

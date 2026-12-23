@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { ExternalLink, Monitor, Pencil, Plus, Smartphone, Trash2, Upload } from "lucide-react";
 import { useCatalog } from "../../hooks/useCatalogContext";
 import { useGamesBrowser } from "../../hooks/useGamesBrowser";
+import { getItemCountryIds } from "../../utils/countryHelpers";
 import { Badge } from "../ui/Badge";
 import { SearchInput } from "../ui/SearchInput";
 import { FilterPills } from "../ui/FilterPills";
@@ -64,7 +65,7 @@ export function GamesManager() {
 
   const filteredProvidersForDropdown = useMemo(() => {
     if (countryId === "all") return providers;
-    return providers.filter((p) => p.countryId === countryId);
+    return providers.filter((p) => getItemCountryIds(p).includes(countryId));
   }, [providers, countryId]);
 
   const toggleRow = (key) => {
@@ -170,17 +171,28 @@ export function GamesManager() {
     },
     {
       key: "countryId",
-      label: "Country ID",
-      render: (row) => (
-        <div className="flex items-center gap-1.5">
-          <Badge variant="neutral">{row.countryId}</Badge>
-          {row.countryName && (
-            <span className="text-xs text-[var(--ab-text)]">
-              {row.countryName}
-            </span>
-          )}
-        </div>
-      ),
+      label: "Countries",
+      render: (row) => {
+        const ids = getItemCountryIds(row);
+        const namesTitle =
+          Array.isArray(row.countryNames) && row.countryNames.length > 0
+            ? row.countryNames.join(", ")
+            : row.countryName || row.countryId;
+        return (
+          <div className="flex flex-wrap items-center gap-1" title={namesTitle}>
+            <Badge variant="neutral">{row.countryCode || row.countryId}</Badge>
+            {ids.length > 1 ? (
+              <Badge variant="teal">+{ids.length - 1} more</Badge>
+            ) : (
+              row.countryName && (
+                <span className="text-xs text-[var(--ab-text)]">
+                  {row.countryName}
+                </span>
+              )
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "providerId",

@@ -3,6 +3,7 @@ import "./globals.css";
 import { AuthProvider } from "../hooks/useAuthContext";
 import { AdminAuthGate } from "../components/auth/AdminAuthGate";
 import { CatalogProvider } from "../hooks/useCatalogContext";
+import { LanguageProvider } from "../hooks/useLanguageContext";
 
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
@@ -59,6 +60,11 @@ export default function RootLayout({ children }) {
                     ? "dark"
                     : "light";
                 document.documentElement.dataset.theme = theme;
+                var langKey = "africas-bet-deshboad-lang";
+                var storedLang = localStorage.getItem(langKey);
+                var lang = storedLang === "fr" ? "fr" : "en";
+                document.documentElement.dataset.lang = lang;
+                document.documentElement.lang = lang;
                 var href = theme === "dark" ? "/favicon-dark.svg" : "/favicon-light.svg";
                 var links = document.querySelectorAll('link[rel="icon"][type="image/svg+xml"]');
                 for (var i = 0; i < links.length; i++) {
@@ -81,11 +87,13 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body className="min-h-full font-sans">
-        <AuthProvider>
-          <AdminAuthGate>
-            <CatalogProvider>{children}</CatalogProvider>
-          </AdminAuthGate>
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <AdminAuthGate>
+              <CatalogProvider>{children}</CatalogProvider>
+            </AdminAuthGate>
+          </AuthProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

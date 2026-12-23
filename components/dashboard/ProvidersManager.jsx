@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { ArrowUpRight, ExternalLink, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { PROVIDER_GROUPS } from "../../config/api.config";
 import { useCatalog } from "../../hooks/useCatalogContext";
+import { getItemCountryIds } from "../../utils/countryHelpers";
 import { Badge } from "../ui/Badge";
 import { SearchInput } from "../ui/SearchInput";
 import { FilterPills } from "../ui/FilterPills";
@@ -60,7 +61,8 @@ export function ProvidersManager() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return providers.filter((p) => {
-      if (countryFilter !== "all" && p.countryId !== countryFilter) return false;
+      const ids = getItemCountryIds(p);
+      if (countryFilter !== "all" && !ids.includes(countryFilter)) return false;
       if (group !== "All providers" && p.group !== group) return false;
       if (onlyWithGames && (p.gameCount || 0) === 0) return false;
       if (
@@ -68,7 +70,8 @@ export function ProvidersManager() {
         !p.name.toLowerCase().includes(q) &&
         !p.slug.toLowerCase().includes(q) &&
         !(p.providerId || "").toLowerCase().includes(q) &&
-        !(p.countryId || "").toLowerCase().includes(q)
+        !ids.some((id) => id.toLowerCase().includes(q)) &&
+        !(p.countryName || "").toLowerCase().includes(q)
       ) {
         return false;
       }
@@ -208,15 +211,29 @@ export function ProvidersManager() {
     },
     {
       key: "countryId",
-      label: "Country",
-      render: (row) => (
-        <div className="flex items-center gap-1.5">
-          <Badge variant="teal">{row.countryCode || row.countryId}</Badge>
-          <span className="text-xs text-[var(--ab-text)]">
-            {row.countryName || row.countryId}
-          </span>
-        </div>
-      ),
+      label: "Countries",
+      render: (row) => {
+        const ids = getItemCountryIds(row);
+        const codes = Array.isArray(row.countryCodes) && row.countryCodes.length > 0
+          ? row.countryCodes
+          : [row.countryCode || row.countryId];
+        const namesTitle =
+          Array.isArray(row.countryNames) && row.countryNames.length > 0
+            ? row.countryNames.join(", ")
+            : row.countryName || row.countryId;
+        return (
+          <div className="flex flex-wrap items-center gap-1" title={namesTitle}>
+            <Badge variant="teal">{codes[0]}</Badge>
+            {ids.length > 1 ? (
+              <Badge variant="neutral">+{ids.length - 1} more</Badge>
+            ) : (
+              <span className="text-xs text-[var(--ab-text)]">
+                {row.countryName || row.countryId}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "group",
@@ -236,6 +253,23 @@ export function ProvidersManager() {
           </Badge>
         </Link>
       ),
+    },
+    {
+      key: "link",
+      label: "Link",
+      render: (row) =>
+        row.link ? (
+          <a
+            href={row.link}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#0A7985] dark:text-[#11B2BF] hover:underline"
+          >
+            Open <ExternalLink className="w-3 h-3" />
+          </a>
+        ) : (
+          <span className="text-xs text-[var(--ab-text)]/60">—</span>
+        ),
     },
     {
       key: "actions",

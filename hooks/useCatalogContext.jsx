@@ -183,15 +183,21 @@ export function CatalogProvider({ children }) {
   );
 
   const bulkAddProviders = useCallback(
-    async ({ countryId, providers: providersList }) => {
+    async ({ countryId, countryIds, providers: providersList }) => {
       const res = await providersService.bulkCreate({
         countryId,
+        countryIds,
         providers: providersList,
       });
       await refreshCatalog({ silent: true });
+      const targetLabel =
+        res.meta?.countryName ||
+        (Array.isArray(countryIds) && countryIds.length > 1
+          ? `${countryIds.length} countries`
+          : countryId);
       pushToast({
         title: "Bulk providers imported",
-        description: `${res.meta?.insertedCount || 0} added to ${countryId} with auto Provider IDs.`,
+        description: `${res.meta?.insertedCount || 0} added to ${targetLabel} with auto Provider IDs.`,
         variant: "success",
       });
       return res;

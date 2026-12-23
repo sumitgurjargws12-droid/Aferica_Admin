@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, UserPlus } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthContext";
+import { LanguageDropdown } from "../ui/LanguageDropdown";
 import {
   getLogoForTheme,
   getThemeServerSnapshot,
@@ -92,7 +93,7 @@ export function AdminAuthGate({ children }) {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-[#071F29]">
       <div className="w-full max-w-md rounded-3xl bg-[var(--ab-surface)] border border-[var(--ab-border)] shadow-2xl overflow-hidden">
-        <div className="bg-[#0B2D38] px-7 py-6 border-b border-white/10 flex items-center justify-between gap-4">
+        <div className="bg-[#0B2D38] px-5 sm:px-7 py-4 sm:py-6 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
           <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-[#F4B331]/35 shadow-sm">
             <Image
               src={getLogoForTheme(theme)}
@@ -103,10 +104,13 @@ export function AdminAuthGate({ children }) {
               className="w-full h-full object-cover"
             />
           </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#11B2BF]/15 text-[#11B2BF] text-[11px] font-bold">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            {isRegisterMode ? "One-Time Setup" : "Admin Login"}
-          </span>
+          <div className="flex items-center gap-2">
+            <LanguageDropdown darkSurface />
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#11B2BF]/15 text-[#11B2BF] text-[11px] font-bold">
+              <ShieldCheck className="w-3.5 h-3.5" />
+              {isRegisterMode ? "One-Time Setup" : "Admin Login"}
+            </span>
+          </div>
         </div>
 
         <div className="p-7 space-y-5">

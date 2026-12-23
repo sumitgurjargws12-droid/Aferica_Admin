@@ -1,11 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, FileSpreadsheet, Upload } from "lucide-react";
+import { CheckCircle2, ExternalLink, FileSpreadsheet, Upload } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import { Badge } from "../ui/Badge";
 import { MAX_UPLOAD_MB } from "../../config/api.config";
+import { itemCoversAnyCountry } from "../../utils/countryHelpers";
 import { parseBulkFile, parseBulkText } from "../../utils/bulkFileParser";
+import { MultiCountryPicker } from "./MultiCountryPicker";
 
 const ACCEPT_EXTENSIONS = ".pdf,.xlsx,.xls,.csv,.html,.htm,.json,.txt";
 
@@ -18,7 +20,7 @@ const MODE_META = {
   },
   providers: {
     title: "Bulk Import Providers",
-    subtitle: `Phase 1: Select Country ID. Phase 2: Upload PDF, Excel, CSV, or HTML (Max ${MAX_UPLOAD_MB} MB accepted) — unique Provider IDs auto-generate.`,
+    subtitle: `Phase 1: Select one or multiple Countries. Phase 2: Upload PDF, Excel, CSV, or HTML (Max ${MAX_UPLOAD_MB} MB accepted) — unique Provider IDs auto-generate for each selected country.`,
     placeholder: "PragmaticPlay\nEvolution Gaming\nNetEnt\nPlay'n GO",
     accept: ACCEPT_EXTENSIONS,
   },
@@ -42,9 +44,7 @@ export function BulkImportModal({
 }) {
   const meta = MODE_META[mode] || MODE_META.countries;
 
-  const [countryId, setCountryId] = useState(
-    defaultCountryId || (countries[0]?.countryId ?? "")
-  );
+  const [selectedCountryIds, setSelectedCountryIds] = useState(null);
   const [providerId, setProviderId] = useState(defaultProviderId || "__auto__");
   const [textInput, setTextInput] = useState("");
   const [fileRows, setFileRows] = useState(null);
@@ -53,13 +53,19 @@ export function BulkImportModal({
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
 
-  const activeCountryId =
-    countryId || defaultCountryId || (countries[0]?.countryId ?? "");
+  const activeCountryIds = useMemo(() => {
+    const validIds = new Set(countries.map((c) => c.countryId));
+    if (Array.isArray(selectedCountryIds)) {
+      return selectedCountryIds.filter((id) => validIds.has(id));
+    }
+    const initial = defaultCountryId || (countries[0]?.countryId ?? "");
+    return initial && validIds.has(initial) ? [initial] : [];
+  }, [selectedCountryIds, countries, defaultCountryId]);
 
   const countryProviders = useMemo(() => {
-    if (!activeCountryId) return providers;
-    return providers.filter((p) => p.countryId === activeCountryId);
-  }, [providers, activeCountryId]);
+    if (activeCountryIds.length === 0) return providers;
+    return providers.filter((p) => itemCoversAnyCountry(p, activeCountryIds));
+  }, [providers, activeCountryIds]);
 
   const activeProviderId = useMemo(() => {
     if (providerId === "__auto__") return "__auto__";
@@ -84,6 +90,10 @@ export function BulkImportModal({
 
   const rows = parsedResult.items;
   const activeError = parseError || parsedResult.error;
+  const linkCount = useMemo(
+    () => rows.filter((r) => Boolean(r?.link || r?.flagUrl)).length,
+    [rows]
+  );
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
@@ -119,6 +129,7 @@ export function BulkImportModal({
     if (submitting) return;
     setParseError("");
     setResult(null);
+    setSelectedCountryIds(null);
     onClose();
   };
 
@@ -131,19 +142,21 @@ export function BulkImportModal({
       if (mode === "countries") {
         response = await onSubmit(rows);
       } else if (mode === "providers") {
-        if (!activeCountryId) {
-          throw new Error("Please select a Country ID first.");
+        if (activeCountryIds.length === 0) {
+          throw new Error("Please select at least one Country first.");
         }
         response = await onSubmit({
-          countryId: activeCountryId,
+          countryId: activeCountryIds[0],
+          countryIds: activeCountryIds,
           providers: rows,
         });
       } else {
-        if (!activeCountryId) {
-          throw new Error("Please select a Country ID first.");
+        if (activeCountryIds.length === 0) {
+          throw new Error("Please select at least one Country first.");
         }
         response = await onSubmit({
-          countryId: activeCountryId,
+          countryId: activeCountryIds[0],
+          countryIds: activeCountryIds,
           providerId:
             activeProviderId !== "__auto__" ? activeProviderId : undefined,
           games: rows,
@@ -168,34 +181,26 @@ export function BulkImportModal({
       <div className="space-y-4 font-sans">
         {/* Phase 1: Country / Provider Selectors */}
         {(mode === "providers" || mode === "games") && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)]">
-            <div className={mode === "providers" ? "sm:col-span-2 space-y-1.5" : "space-y-1.5"}>
-              <label className="block text-xs font-bold text-[var(--ab-heading)]">
-                1. Target Country (Country ID) *
-              </label>
-              <select
-                value={activeCountryId}
-                onChange={(e) => {
-                  setCountryId(e.target.value);
-                  setProviderId("__auto__");
-                }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-surface)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
-              >
-                <option value="" disabled>
-                  Select Country ID
-                </option>
-                {countries.map((c) => (
-                  <option key={c.countryId} value={c.countryId}>
-                    {c.name} ({c.code}) · {c.countryId}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="space-y-3">
+            <MultiCountryPicker
+              label="1. Target Countries (Single, Multi, or All) *"
+              countries={countries}
+              selectedIds={activeCountryIds}
+              onChange={(ids) => {
+                setSelectedCountryIds(ids);
+                setProviderId("__auto__");
+              }}
+              helperText={
+                mode === "providers"
+                  ? "Selected countries share the same Provider IDs (no duplicate 80×4 rows)."
+                  : "Selected countries will all be authorized on each imported game."
+              }
+            />
 
             {mode === "games" && (
-              <div className="space-y-1.5">
+              <div className="p-3.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] space-y-1.5">
                 <label className="block text-xs font-bold text-[var(--ab-heading)]">
-                  2. Provider (from {activeCountryId || "Country"})
+                  2. Provider (authorized in selected countries)
                 </label>
                 <select
                   value={activeProviderId}
@@ -203,7 +208,7 @@ export function BulkImportModal({
                   className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-surface)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
                 >
                   <option value="__auto__">
-                    Auto-match from file&apos;s Provider column ({countryProviders.length} in country)
+                    Auto-match from file&apos;s Provider column ({countryProviders.length} available)
                   </option>
                   {countryProviders.map((p) => (
                     <option key={p.providerId} value={p.providerId}>
@@ -291,16 +296,31 @@ export function BulkImportModal({
         {/* Preview Summary */}
         {rows.length > 0 && !result && (
           <div className="p-3.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold text-[var(--ab-heading)]">
-                Preview ({rows.length.toLocaleString()} rows ready)
-              </span>
-              {mode === "providers" && activeCountryId && (
-                <Badge variant="teal">Target: {activeCountryId}</Badge>
-              )}
-              {mode === "games" && activeCountryId && (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-[var(--ab-heading)]">
+                  Preview ({rows.length.toLocaleString()} rows ready)
+                </span>
+                {linkCount > 0 && (
+                  <Badge variant="green">
+                    <ExternalLink className="w-3 h-3" /> {linkCount.toLocaleString()} with links
+                  </Badge>
+                )}
+              </div>
+              {mode === "providers" && activeCountryIds.length > 0 && (
                 <Badge variant="teal">
-                  {activeCountryId} →{" "}
+                  Authorized:{" "}
+                  {activeCountryIds.length === 1
+                    ? activeCountryIds[0]
+                    : `${activeCountryIds.length} countries`}
+                </Badge>
+              )}
+              {mode === "games" && activeCountryIds.length > 0 && (
+                <Badge variant="teal">
+                  {activeCountryIds.length === 1
+                    ? activeCountryIds[0]
+                    : `${activeCountryIds.length} countries`}{" "}
+                  →{" "}
                   {activeProviderId === "__auto__"
                     ? "Auto-match Provider"
                     : activeProviderId}
@@ -316,9 +336,20 @@ export function BulkImportModal({
                   <span className="font-semibold text-[var(--ab-heading)] truncate">
                     {row.name}
                   </span>
-                  <span className="text-[11px] text-[var(--ab-text)] shrink-0">
-                    {row.provider || row.region || row.gameId || "Ready"}
-                  </span>
+                  <div className="flex items-center gap-2 shrink-0 max-w-[55%]">
+                    {(row.link || row.flagUrl) && (
+                      <span
+                        title={row.link || row.flagUrl}
+                        className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#E5F4F6] dark:bg-[#071F29] text-[10px] font-medium text-[#0A7985] dark:text-[#11B2BF] truncate max-w-[160px]"
+                      >
+                        <ExternalLink className="w-2.5 h-2.5 shrink-0" />
+                        {row.link || row.flagUrl}
+                      </span>
+                    )}
+                    <span className="text-[11px] text-[var(--ab-text)] shrink-0">
+                      {row.provider || row.region || row.gameId || "Ready"}
+                    </span>
+                  </div>
                 </div>
               ))}
               {rows.length > 8 && (
@@ -364,12 +395,20 @@ export function BulkImportModal({
             <button
               type="button"
               onClick={handleUpload}
-              disabled={submitting || rows.length === 0}
+              disabled={
+                submitting ||
+                rows.length === 0 ||
+                ((mode === "providers" || mode === "games") &&
+                  activeCountryIds.length === 0)
+              }
               className="px-5 py-2.5 rounded-xl bg-[#E7A92B] hover:bg-[#f0b742] text-[#071F29] text-xs font-bold cursor-pointer disabled:opacity-50"
             >
               {submitting
                 ? "Uploading..."
-                : `Import ${rows.length.toLocaleString()} ${mode}`}
+                : (mode === "providers" || mode === "games") &&
+                    activeCountryIds.length > 1
+                  ? `Import ${rows.length.toLocaleString()} ${mode} (${activeCountryIds.length} countries)`
+                  : `Import ${rows.length.toLocaleString()} ${mode}`}
             </button>
           )}
         </div>

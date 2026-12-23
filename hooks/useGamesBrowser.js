@@ -89,16 +89,22 @@ export function useGamesBrowser(initialProvider = "all", initialCountry = "all")
   );
 
   const bulkAddGames = useCallback(
-    async ({ countryId: targetCountryId, providerId, games }) => {
+    async ({ countryId: targetCountryId, countryIds, providerId, games }) => {
       const res = await gamesService.bulkCreate({
         countryId: targetCountryId,
+        countryIds,
         providerId,
         games,
       });
       await Promise.all([loadGames({ silent: true }), refreshCatalog({ silent: true })]);
+      const targetLabel =
+        res.meta?.countryName ||
+        (Array.isArray(countryIds) && countryIds.length > 1
+          ? `${countryIds.length} countries`
+          : targetCountryId);
       pushToast({
         title: "Bulk games imported",
-        description: `${res.meta?.insertedCount || 0} games added to ${targetCountryId}.`,
+        description: `${res.meta?.insertedCount || 0} games added across ${targetLabel}.`,
         variant: "success",
       });
       return res;

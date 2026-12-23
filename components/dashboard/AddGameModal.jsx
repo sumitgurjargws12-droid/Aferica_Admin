@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { getItemCountryIds, itemCoversAnyCountry } from "../../utils/countryHelpers";
 import { Modal } from "../ui/Modal";
+import { MultiCountryPicker } from "./MultiCountryPicker";
 
 export function AddGameModal({
   open,
@@ -15,9 +17,11 @@ export function AddGameModal({
 }) {
   const isEdit = Boolean(initialData);
   const [name, setName] = useState(initialData?.name || "");
-  const [countryId, setCountryId] = useState(
-    initialData?.countryId || defaultCountryId || (countries[0]?.countryId ?? "")
-  );
+  const [selectedCountryIds, setSelectedCountryIds] = useState(() => {
+    if (initialData) return getItemCountryIds(initialData);
+    const initial = defaultCountryId || (countries[0]?.countryId ?? "");
+    return initial ? [initial] : [];
+  });
   const [providerId, setProviderId] = useState(
     initialData?.providerId || defaultProviderId || ""
   );
@@ -28,13 +32,15 @@ export function AddGameModal({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const activeCountryId =
-    countryId || defaultCountryId || (countries[0]?.countryId ?? "");
+  const activeCountryIds = useMemo(() => {
+    const valid = new Set(countries.map((c) => c.countryId));
+    return selectedCountryIds.filter((id) => valid.has(id));
+  }, [selectedCountryIds, countries]);
 
   const availableProviders = useMemo(() => {
-    if (!activeCountryId) return providers;
-    return providers.filter((p) => p.countryId === activeCountryId);
-  }, [providers, activeCountryId]);
+    if (activeCountryIds.length === 0) return [];
+    return providers.filter((p) => itemCoversAnyCountry(p, activeCountryIds));
+  }, [providers, activeCountryIds]);
 
   const activeProviderId = useMemo(() => {
     if (
@@ -62,9 +68,9 @@ export function AddGameModal({
     e.preventDefault();
     setFormError("");
 
-    if (!name.trim() || !activeCountryId || !activeProviderId) {
+    if (!name.trim() || activeCountryIds.length === 0 || !activeProviderId) {
       setFormError(
-        "Game name, Country ID, and Provider ID are all required."
+        "Game name, at least one Country, and Provider ID are all required."
       );
       return;
     }
@@ -73,7 +79,8 @@ export function AddGameModal({
     try {
       await onSubmit({
         name: name.trim(),
-        countryId: activeCountryId,
+        countryId: activeCountryIds[0],
+        countryIds: activeCountryIds,
         providerId: activeProviderId,
         gameId: gameId.trim() || undefined,
         link: link.trim(),
@@ -110,29 +117,12 @@ export function AddGameModal({
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-[var(--ab-heading)]">
-            1. Select Country (Country ID) *
-          </label>
-          <select
-            required
-            value={activeCountryId}
-            onChange={(e) => {
-              setCountryId(e.target.value);
-              setProviderId("");
-            }}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
-          >
-            <option value="" disabled>
-              Select country
-            </option>
-            {countries.map((c) => (
-              <option key={c.countryId} value={c.countryId}>
-                {c.name} ({c.code}) · {c.countryId}
-              </option>
-            ))}
-          </select>
-        </div>
+        <MultiCountryPicker
+          label="1. Select Countries *"
+          countries={countries}
+          selectedIds={activeCountryIds}
+          onChange={setSelectedCountryIds}
+        />
 
         <div className="space-y-1.5">
           <label className="block text-xs font-bold text-[var(--ab-heading)]">
@@ -147,7 +137,7 @@ export function AddGameModal({
           >
             {availableProviders.length === 0 ? (
               <option value="">
-                No providers registered for {activeCountryId} yet
+                No providers registered for selected countries yet
               </option>
             ) : (
               availableProviders.map((p) => (
@@ -157,9 +147,13 @@ export function AddGameModal({
               ))
             )}
           </select>
-          {activeCountryId && activeProviderId && (
+          {activeCountryIds.length > 0 && activeProviderId && (
             <div className="font-mono text-[11px] text-[#0A7985] dark:text-[#11B2BF]">
-              Linking: {activeCountryId} → {activeProviderId}
+              Linking:{" "}
+              {activeCountryIds.length === 1
+                ? activeCountryIds[0]
+                : `${activeCountryIds.length} countries`}{" "}
+              → {activeProviderId}
             </div>
           )}
         </div>

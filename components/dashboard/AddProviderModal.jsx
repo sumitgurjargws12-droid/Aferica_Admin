@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { PROVIDER_GROUPS } from "../../config/api.config";
+import { getItemCountryIds } from "../../utils/countryHelpers";
 import { Modal } from "../ui/Modal";
+import { MultiCountryPicker } from "./MultiCountryPicker";
 
 export function AddProviderModal({
   open,
@@ -14,16 +16,21 @@ export function AddProviderModal({
 }) {
   const isEdit = Boolean(initialData);
   const [name, setName] = useState(initialData?.name || "");
-  const [countryId, setCountryId] = useState(
-    initialData?.countryId || defaultCountryId || (countries[0]?.countryId ?? "")
-  );
+  const [selectedCountryIds, setSelectedCountryIds] = useState(() => {
+    if (initialData) return getItemCountryIds(initialData);
+    const initial = defaultCountryId || (countries[0]?.countryId ?? "");
+    return initial ? [initial] : [];
+  });
   const [code, setCode] = useState(initialData?.code || "");
   const [group, setGroup] = useState(initialData?.group || "");
+  const [link, setLink] = useState(initialData?.link || "");
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const selectedCountryId =
-    countryId || defaultCountryId || (countries[0]?.countryId ?? "");
+  const activeCountryIds = useMemo(() => {
+    const valid = new Set(countries.map((c) => c.countryId));
+    return selectedCountryIds.filter((id) => valid.has(id));
+  }, [selectedCountryIds, countries]);
 
   const handleClose = () => {
     if (submitting) return;
@@ -36,8 +43,10 @@ export function AddProviderModal({
     setFormError("");
 
     const trimmedName = name.trim();
-    if (!trimmedName || !selectedCountryId) {
-      setFormError("Provider name and Country ID are required.");
+    if (!trimmedName || activeCountryIds.length === 0) {
+      setFormError(
+        "Provider name and at least one authorized Country are required."
+      );
       return;
     }
 
@@ -45,14 +54,17 @@ export function AddProviderModal({
     try {
       await onSubmit({
         name: trimmedName,
-        countryId: selectedCountryId,
+        countryId: activeCountryIds[0],
+        countryIds: activeCountryIds,
         code: code.trim().toUpperCase() || undefined,
         group: group || undefined,
+        link: link.trim() || undefined,
       });
       if (!isEdit) {
         setName("");
         setCode("");
         setGroup("");
+        setLink("");
       }
       onClose();
     } catch (err) {
@@ -83,26 +95,13 @@ export function AddProviderModal({
           </div>
         )}
 
-        <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-[var(--ab-heading)]">
-            Country (Country ID) *
-          </label>
-          <select
-            required
-            value={selectedCountryId}
-            onChange={(e) => setCountryId(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
-          >
-            <option value="" disabled>
-              Select a country
-            </option>
-            {countries.map((c) => (
-              <option key={c.countryId} value={c.countryId}>
-                {c.name} ({c.code}) · {c.countryId}
-              </option>
-            ))}
-          </select>
-        </div>
+        <MultiCountryPicker
+          label="Authorized Countries *"
+          countries={countries}
+          selectedIds={activeCountryIds}
+          onChange={setSelectedCountryIds}
+          helperText="Select one or more countries where this provider is authorized. You can add more anytime by editing."
+        />
 
         <div className="space-y-1.5">
           <label className="block text-xs font-bold text-[var(--ab-heading)]">
@@ -150,6 +149,19 @@ export function AddProviderModal({
               ))}
             </select>
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label className="block text-xs font-bold text-[var(--ab-heading)]">
+            Provider / Demo Link (optional)
+          </label>
+          <input
+            type="text"
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder="https://provider.example.com"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
+          />
         </div>
 
         <div className="flex items-center justify-end gap-2.5 pt-2">

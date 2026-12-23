@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthContext";
 import { useCatalog } from "../../hooks/useCatalogContext";
+import { LanguageDropdown } from "../ui/LanguageDropdown";
 import {
   THEME_CHANGE_EVENT,
   THEME_STORAGE_KEY,
@@ -256,7 +257,7 @@ export function DashboardShell({
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
               {actions}
               {admin && (
                 <Link
@@ -281,6 +282,7 @@ export function DashboardShell({
                   <ChevronRight className="w-3.5 h-3.5 text-[var(--ab-text)] hidden sm:block" />
                 </Link>
               )}
+              <LanguageDropdown />
               <button
                 type="button"
                 onClick={toggleTheme}
