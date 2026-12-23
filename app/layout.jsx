@@ -20,6 +20,23 @@ export const metadata = {
   title: "Africa's Bet · Deshboad",
   description:
     "Admin dashboard for managing Africa's Bet countries, game providers, and games catalog.",
+  icons: {
+    icon: [
+      {
+        url: "/favicon-dark.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: dark)",
+      },
+      {
+        url: "/favicon-light.svg",
+        type: "image/svg+xml",
+        media: "(prefers-color-scheme: light)",
+      },
+      { url: "/favicon.ico" },
+    ],
+    shortcut: "/favicon.ico",
+    apple: "/favicon-dark.svg",
+  },
 };
 
 export default function RootLayout({ children }) {
@@ -42,6 +59,22 @@ export default function RootLayout({ children }) {
                     ? "dark"
                     : "light";
                 document.documentElement.dataset.theme = theme;
+                var href = theme === "dark" ? "/favicon-dark.svg" : "/favicon-light.svg";
+                var links = document.querySelectorAll('link[rel="icon"][type="image/svg+xml"]');
+                for (var i = 0; i < links.length; i++) {
+                  links[i].setAttribute("href", href);
+                }
+                if (document.head) {
+                  var active = document.getElementById("ab-theme-favicon");
+                  if (!active) {
+                    active = document.createElement("link");
+                    active.id = "ab-theme-favicon";
+                    active.rel = "icon";
+                    active.type = "image/svg+xml";
+                    document.head.appendChild(active);
+                  }
+                  active.setAttribute("href", href);
+                }
               })();
             `,
           }}

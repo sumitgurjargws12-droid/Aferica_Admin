@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -20,19 +20,15 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthContext";
 import { useCatalog } from "../../hooks/useCatalogContext";
-
-function subscribeTheme(callback) {
-  window.addEventListener("deshboad-theme-change", callback);
-  return () => window.removeEventListener("deshboad-theme-change", callback);
-}
-
-function getThemeSnapshot() {
-  return document.documentElement.dataset.theme || "light";
-}
-
-function getThemeServerSnapshot() {
-  return "light";
-}
+import {
+  THEME_CHANGE_EVENT,
+  THEME_STORAGE_KEY,
+  getLogoForTheme,
+  getThemeServerSnapshot,
+  getThemeSnapshot,
+  subscribeTheme,
+  syncDocumentFavicon,
+} from "../../utils/themeFavicon";
 
 export function DashboardShell({
   title,
@@ -51,11 +47,16 @@ export function DashboardShell({
     getThemeServerSnapshot
   );
 
+  useEffect(() => {
+    syncDocumentFavicon(theme);
+  }, [theme]);
+
   const toggleTheme = () => {
     const next = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
-    localStorage.setItem("africas-bet-deshboad-theme", next);
-    window.dispatchEvent(new Event("deshboad-theme-change"));
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+    syncDocumentFavicon(next);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   };
 
   const handleRefresh = async () => {
@@ -104,14 +105,16 @@ export function DashboardShell({
     <div className="flex flex-col h-full bg-gradient-to-b from-[#07202B] via-[#061922] to-[#041218] border-r border-white/10 text-white">
       <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-3 min-w-0 group">
-          <Image
-            src="/AfricaBet_Logo_Full_OnDark.svg"
-            alt="Africa's Bet"
-            width={136}
-            height={42}
-            priority
-            className="h-10 w-auto transition-transform group-hover:scale-[1.02]"
-          />
+          <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-[#F4B331]/35 shadow-sm transition-transform group-hover:scale-[1.03]">
+            <Image
+              src={getLogoForTheme(theme)}
+              alt="Africa's Bet"
+              width={44}
+              height={44}
+              priority
+              className="w-full h-full object-cover"
+            />
+          </div>
         </Link>
         <button
           type="button"

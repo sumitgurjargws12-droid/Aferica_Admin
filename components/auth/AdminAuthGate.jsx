@@ -1,9 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { Eye, EyeOff, KeyRound, Lock, ShieldCheck, UserPlus } from "lucide-react";
 import { useAuth } from "../../hooks/useAuthContext";
+import {
+  getLogoForTheme,
+  getThemeServerSnapshot,
+  getThemeSnapshot,
+  subscribeTheme,
+  syncDocumentFavicon,
+} from "../../utils/themeFavicon";
 
 export function AdminAuthGate({ children }) {
   const {
@@ -20,6 +27,15 @@ export function AdminAuthGate({ children }) {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    getThemeSnapshot,
+    getThemeServerSnapshot
+  );
+
+  useEffect(() => {
+    syncDocumentFavicon(theme);
+  }, [theme]);
 
   if (authLoading) {
     return (
@@ -77,14 +93,16 @@ export function AdminAuthGate({ children }) {
     <div className="min-h-screen flex items-center justify-center px-4 py-10 bg-[#071F29]">
       <div className="w-full max-w-md rounded-3xl bg-[var(--ab-surface)] border border-[var(--ab-border)] shadow-2xl overflow-hidden">
         <div className="bg-[#0B2D38] px-7 py-6 border-b border-white/10 flex items-center justify-between gap-4">
-          <Image
-            src="/AfricaBet_Logo_Full_OnDark.svg"
-            alt="Africa's Bet"
-            width={136}
-            height={42}
-            priority
-            className="h-9 w-auto"
-          />
+          <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 ring-2 ring-[#F4B331]/35 shadow-sm">
+            <Image
+              src={getLogoForTheme(theme)}
+              alt="Africa's Bet"
+              width={44}
+              height={44}
+              priority
+              className="w-full h-full object-cover"
+            />
+          </div>
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#11B2BF]/15 text-[#11B2BF] text-[11px] font-bold">
             <ShieldCheck className="w-3.5 h-3.5" />
             {isRegisterMode ? "One-Time Setup" : "Admin Login"}
