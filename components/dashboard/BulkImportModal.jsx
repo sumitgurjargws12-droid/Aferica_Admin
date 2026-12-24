@@ -7,6 +7,7 @@ import { Badge } from "../ui/Badge";
 import { MAX_UPLOAD_MB } from "../../config/api.config";
 import { itemCoversAnyCountry } from "../../utils/countryHelpers";
 import { parseBulkFile, parseBulkText } from "../../utils/bulkFileParser";
+import { detectCountryInfo, formatCountryName } from "../../utils/countryRegion";
 import { MultiCountryPicker } from "./MultiCountryPicker";
 
 const ACCEPT_EXTENSIONS = ".pdf,.xlsx,.xls,.csv,.html,.htm,.json,.txt";
@@ -140,7 +141,16 @@ export function BulkImportModal({
     try {
       let response;
       if (mode === "countries") {
-        response = await onSubmit(rows);
+        const normalizedRows = rows.map((row) => {
+          const cleanName = formatCountryName(row?.name || "");
+          const autoInfo = detectCountryInfo(cleanName, row?.code || "");
+          return {
+            ...row,
+            name: cleanName || row?.name,
+            region: row?.region?.trim() || autoInfo?.region || undefined,
+          };
+        });
+        response = await onSubmit(normalizedRows);
       } else if (mode === "providers") {
         if (activeCountryIds.length === 0) {
           throw new Error("Please select at least one Country first.");

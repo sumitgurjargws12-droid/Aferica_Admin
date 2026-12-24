@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { countriesService } from "../../services/countriesService";
 import { Modal } from "../ui/Modal";
 import { CountryFlag } from "../ui/CountryFlag";
+import { detectCountryInfo, formatCountryName } from "../../utils/countryRegion";
 
 function buildInitialForm(initialData) {
   if (!initialData) {
@@ -37,14 +38,29 @@ export function AddCountryModal({
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [flagLookup, setFlagLookup] = useState({ query: "", data: null });
+  const [regionTouched, setRegionTouched] = useState(Boolean(initialData?.region));
 
   const trimmedName = form.name.trim();
+  const localMatch =
+    trimmedName.length >= 2
+      ? detectCountryInfo(trimmedName, initialData?.code || "")
+      : null;
   const resolvedFlag =
     trimmedName.length >= 2 && flagLookup.query === trimmedName.toLowerCase()
-      ? flagLookup.data
-      : isEdit && initialData?.flagUrl
-        ? { code: initialData.code, flagUrl: initialData.flagUrl }
-        : null;
+      ? {
+          ...localMatch,
+          ...flagLookup.data,
+          region: flagLookup.data?.region || localMatch?.region || "",
+        }
+      : localMatch
+        ? localMatch
+        : isEdit && initialData?.flagUrl
+          ? {
+              code: initialData.code,
+              flagUrl: initialData.flagUrl,
+              region: initialData.region || "",
+            }
+          : null;
 
   useEffect(() => {
     if (!open || trimmedName.length < 2) return undefined;
@@ -58,6 +74,9 @@ export function AddCountryModal({
         );
         if (active) {
           setFlagLookup({ query: queryKey, data });
+          if (data?.region && !regionTouched && !isEdit) {
+            setForm((prev) => ({ ...prev, region: data.region }));
+          }
         }
       } catch {
         if (active) {
@@ -70,9 +89,23 @@ export function AddCountryModal({
       active = false;
       clearTimeout(timer);
     };
-  }, [open, trimmedName, initialData?.code]);
+  }, [open, trimmedName, initialData?.code, regionTouched, isEdit]);
 
   const updateField = (key, value) => {
+    if (key === "region") {
+      setRegionTouched(Boolean(String(value || "").trim()));
+      setForm((prev) => ({ ...prev, region: value }));
+      return;
+    }
+    if (key === "name" && !isEdit && !regionTouched) {
+      const detected = detectCountryInfo(value, initialData?.code || "");
+      setForm((prev) => ({
+        ...prev,
+        name: value,
+        region: detected?.region || "",
+      }));
+      return;
+    }
     setForm((prev) => ({ ...prev, [key]: value }));
   };
 
@@ -86,11 +119,14 @@ export function AddCountryModal({
     e.preventDefault();
     setFormError("");
 
-    const name = form.name.trim();
+    const name = formatCountryName(form.name);
     if (!name) {
       setFormError("Country name is required.");
       return;
     }
+
+    const fallbackInfo = detectCountryInfo(name, initialData?.code || "");
+    const resolvedRegion = form.region.trim() || fallbackInfo?.region || undefined;
 
     setSubmitting(true);
     try {
@@ -101,13 +137,14 @@ export function AddCountryModal({
           : {
               countryId: form.countryId.trim().toUpperCase() || undefined,
             }),
-        region: form.region.trim() || undefined,
+        region: resolvedRegion,
         currency: form.currency.trim() || undefined,
         languages: form.languages.trim() || undefined,
         summary: form.summary.trim() || undefined,
       });
       if (!isEdit) {
         setForm(buildInitialForm(null));
+        setRegionTouched(false);
       }
       onClose();
     } catch (err) {
@@ -160,6 +197,12 @@ export function AddCountryModal({
               required
               value={form.name}
               onChange={(e) => updateField("name", e.target.value)}
+              onBlur={() => {
+                const formatted = formatCountryName(form.name);
+                if (formatted && formatted !== form.name) {
+                  updateField("name", formatted);
+                }
+              }}
               placeholder="e.g. India, Kenya, Nigeria"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
             />
@@ -184,14 +227,21 @@ export function AddCountryModal({
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-[var(--ab-heading)]">
-              Region
-            </label>
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-bold text-[var(--ab-heading)]">
+                Region
+              </label>
+              {resolvedFlag?.region && !regionTouched && (
+                <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#E5F4F6] dark:bg-[#0B2D38] text-[#0A7985] dark:text-[#11B2BF]">
+                  Auto: {resolvedFlag.region}
+                </span>
+              )}
+            </div>
             <input
               type="text"
               value={form.region}
               onChange={(e) => updateField("region", e.target.value)}
-              placeholder="e.g. East Africa"
+              placeholder="Auto-detected (e.g. Southern Africa)"
               className="w-full px-3.5 py-2.5 rounded-xl bg-[var(--ab-bg)] border border-[var(--ab-border)] text-sm text-[var(--ab-heading)] focus:outline-none focus:border-[#11B2BF]"
             />
           </div>
