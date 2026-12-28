@@ -5,14 +5,17 @@ import Link from "next/link";
 import {
   ArrowRight,
   Building2,
+  Download,
   Gamepad2,
   Globe2,
   Layers,
+  Loader2,
   Plus,
 } from "lucide-react";
 import { REGIONS } from "../../config/api.config";
 import { useCatalog } from "../../hooks/useCatalogContext";
 import { gamesService } from "../../services";
+import { exportAllCatalogData } from "../../utils/exportCatalogData";
 import { StatCard } from "../ui/StatCard";
 import { Badge } from "../ui/Badge";
 import { AddCountryModal } from "./AddCountryModal";
@@ -34,6 +37,7 @@ export function OverviewPanel() {
   const [countryModalOpen, setCountryModalOpen] = useState(false);
   const [providerModalOpen, setProviderModalOpen] = useState(false);
   const [gameModalOpen, setGameModalOpen] = useState(false);
+  const [exportingAll, setExportingAll] = useState(false);
 
   const topProviders = useMemo(() => {
     return [...providers]
@@ -62,6 +66,27 @@ export function OverviewPanel() {
     return created;
   };
 
+  const handleDownloadAllData = async () => {
+    if (exportingAll) return;
+    setExportingAll(true);
+    try {
+      const result = await exportAllCatalogData();
+      pushToast({
+        title: "All data downloaded",
+        description: `${result.countriesCount} countries, ${result.providersCount} providers, ${result.gamesCount.toLocaleString()} games exported (${result.fileName}).`,
+        variant: "success",
+      });
+    } catch (err) {
+      pushToast({
+        title: "Download failed",
+        description: err?.message || "Could not export catalog data.",
+        variant: "error",
+      });
+    } finally {
+      setExportingAll(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Quick Action Bar */}
@@ -86,6 +111,19 @@ export function OverviewPanel() {
         </div>
 
         <div className="relative flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleDownloadAllData}
+            disabled={exportingAll}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] border border-white/15 text-xs font-bold text-white cursor-pointer transition-all hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0"
+          >
+            {exportingAll ? (
+              <Loader2 className="w-4 h-4 text-[#11B2BF] animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 text-[#11B2BF]" />
+            )}
+            {exportingAll ? "Downloading..." : "Download All Data"}
+          </button>
           <button
             type="button"
             onClick={() => setCountryModalOpen(true)}

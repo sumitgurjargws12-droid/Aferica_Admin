@@ -140,6 +140,10 @@ const EXACT_MAP = new Map([
 
   // Add / Edit / Bulk Modals & Delete
   ["add country", "Ajouter un pays"],
+  ["download all data", "Télécharger toutes les données"],
+  ["downloading...", "Téléchargement..."],
+  ["all data downloaded", "Toutes les données téléchargées"],
+  ["download failed", "Échec du téléchargement"],
   ["add provider", "Ajouter un fournisseur"],
   ["add game provider", "Ajouter un fournisseur de jeux"],
   ["add game", "Ajouter un jeu"],
